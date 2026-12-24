@@ -2,6 +2,9 @@
 
 /* Design tokens. Change colors, radii and timing here. */
 @theme {
+  /* Smallest text a little bigger so it's easy to read. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
   --color-ink: #0f172a;
   --color-surface: #131c31;
   --color-raised: #1e293b;
@@ -34,6 +37,7 @@
 
 :root { color-scheme: dark; }
 /* Themes override these variables; see lib/theme.ts. */
+input::placeholder { color: var(--color-slate-500); opacity: 1; }
 html, body, #root { min-height: 100%; }
 body { background: var(--color-ink); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.75rem); }

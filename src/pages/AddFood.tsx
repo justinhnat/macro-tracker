@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ExternalLink, Plus, ScanBarcode, Search, X } from 'lucide-react'
+import { PhotoButton, PhotoStrip } from '../components/MealPhotos'
+import { suggestionScores } from '../lib/suggest'
 import { BarcodeScanner } from '../components/BarcodeScanner'
 import { FoodCard } from '../components/FoodCard'
 import { FoodEditor } from '../components/FoodEditor'
@@ -7,15 +9,15 @@ import { FoodSheet } from '../components/FoodSheet'
 import { Button, inputCls, Segmented, Skeleton, Toast } from '../components/ui'
 import { Macros } from '../components/MacroBar'
 import { haptic } from '../lib/ui-hooks'
-import { searchOnline, useAddEntries, useDeleteEntry, useFoods, usePrefs, usePresets, useRecent, useSaveFood, type FoodInput, type OnlineFood } from '../lib/api'
+import { searchOnline, useAddEntries, useDayLog, useDayLogs, useDeleteEntry, useFoods, useProfile, usePrefs, usePresets, useRecent, useSaveFood, type FoodInput, type OnlineFood } from '../lib/api'
 import { barcodeId, lookupBarcode } from '../lib/barcode'
-import { friendlyDate } from '../lib/dates'
+import { addDays, friendlyDate } from '../lib/dates'
 import { fmt } from '../lib/macros'
 import { MEALS, type Food, type FoodPref, type LogEntry, type Meal } from '../lib/types'
 
 export type AddTab = 'quick' | 'favorites' | 'recent' | 'all' | 'presets' | 'dining' | 'online'
 const TABS: { id: AddTab; label: string }[] = [
-  { id: 'quick', label: 'Frequent' },
+  { id: 'quick', label: 'Suggested' },
   { id: 'favorites', label: 'Favorites' },
   { id: 'recent', label: 'Recent' },
   { id: 'all', label: 'All foods' },
@@ -48,17 +50,29 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
   const byId = useMemo(() => new Map(all.map((f) => [f.id, f])), [all])
   const visible = all.filter((f) => !prefMap.get(f.id)?.hidden)
 
+  const dayLog = useDayLog(date)
+  const dayLogs = useDayLogs(addDays(today, -90), today)
+  const profile = useProfile()
+  const defaultDayType = profile.data?.default_day_type ?? 'rest'
+  const dayType = dayLog.data?.day_type ?? defaultDayType
+
+  // Pinned foods first, in your order. Everything else is ranked by what you're likely to eat now.
   const quick = useMemo(() => {
-    const counts = recent.data?.counts ?? {}
+    const now = new Date()
+    const scores = suggestionScores(recent.data?.rows ?? [], {
+      meal, dayType, today, hour: now.getHours() + now.getMinutes() / 60, defaultDayType,
+      dayTypes: Object.fromEntries((dayLogs.data ?? []).map((d) => [d.log_date, d.day_type])),
+    })
     const score = (f: Food) => {
       const p = prefMap.get(f.id)
-      if (p?.pinned) return 1e9 - p.sort_order          // pinned, in your chosen order
-      return (p?.favorite ? 1e6 : 0) + (counts[f.id] ?? 0) * 10 + (f.user_id && f.source !== 'dining' ? 5 : 0)
+      if (p?.pinned) return 1e9 - p.sort_order
+      const learned = scores[f.id] ?? 0
+      return p?.favorite ? learned * 1.5 + 1 : learned
     }
     return visible
-      .filter((f) => prefMap.get(f.id)?.pinned || prefMap.get(f.id)?.favorite || counts[f.id] || (f.user_id && f.source !== 'dining'))
+      .filter((f) => prefMap.get(f.id)?.pinned || prefMap.get(f.id)?.favorite || scores[f.id] || (f.user_id && f.source !== 'dining'))
       .sort((a, b) => score(b) - score(a))
-  }, [visible, prefMap, recent.data])
+  }, [visible, prefMap, recent.data, dayLogs.data, meal, dayType, today, defaultDayType])
 
   const searched = useMemo(() => {
     const term = q.trim().toLowerCase()
@@ -139,7 +153,10 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
             <h1 className="text-xl font-bold">Add food</h1>
             <p className="text-xs text-slate-400">{friendlyDate(date, today)}. Tap + to log, or the name for details.</p>
           </div>
-          <Button variant="ghost" className="py-2" onClick={onDone}>Done</Button>
+          <div className="flex gap-2">
+            <PhotoButton date={date} meal={meal} onResult={showToast} className="w-12 rounded-control border border-line bg-raised" />
+            <Button variant="ghost" className="py-2" onClick={onDone}>Done</Button>
+          </div>
         </header>
         <div className="flex gap-2">
         <div className="relative flex-1">
@@ -160,6 +177,8 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
         )}
       </div>
 
+      <div className="-mx-3 empty:hidden"><PhotoStrip date={date} meal={meal} /></div>
+
       {searched ? (
         <div className="space-y-3">
           {grid(searched, 'No match in your foods.')}
@@ -173,7 +192,8 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
         <div key={tab} className="animate-from-right space-y-3">
           {tab === 'quick' && (
             <>
-              {grid(quick, 'Your pinned, favorite, recent and custom foods show up here. Open any food to pin or favorite it.')}
+              <p className="text-xs text-slate-500">Suggested for {MEALS.find((m) => m.id === meal)?.label.toLowerCase()} on a {dayType} day. Pinned foods stay first.</p>
+              {grid(quick, 'Your pinned, favorite, custom and logged foods show up here. Open any food to pin or favorite it.')}
               <Button variant="ghost" className="w-full" onClick={() => setEditor({ food: null })}><Plus size={18} />New custom food</Button>
             </>
           )}

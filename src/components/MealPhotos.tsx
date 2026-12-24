@@ -1,0 +1,53 @@
+import { useState } from 'react'
+import { Camera, LoaderCircle, Trash2 } from 'lucide-react'
+import { useAddPhoto, useDeletePhoto, useMealPhotos } from '../lib/photos'
+import { MEALS, type Meal } from '../lib/types'
+import { Button, Sheet } from './ui'
+
+/** Opens the camera or photo library and attaches the picture to a meal. */
+export function PhotoButton({ date, meal, className, onResult }: { date: string; meal: Meal; className: string; onResult: (message: string) => void }) {
+  const add = useAddPhoto()
+  const label = MEALS.find((m) => m.id === meal)!.label
+  return (
+    <label className={`press flex cursor-pointer items-center justify-center ${className}`}>
+      {add.isPending ? <LoaderCircle size={20} className="animate-spin" /> : <Camera size={20} />}
+      <input type="file" accept="image/*" aria-label={`Add photo to ${label}`} className="sr-only" disabled={add.isPending}
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = '' // lets you pick the same photo again
+          if (file) add.mutateAsync({ date, meal, file }).then(() => onResult(`Photo added to ${label}`), (err: Error) => onResult(err.message))
+        }} />
+    </label>
+  )
+}
+
+export function PhotoStrip({ date, meal }: { date: string; meal: Meal }) {
+  const photos = useMealPhotos(date)
+  const del = useDeletePhoto()
+  const [open, setOpen] = useState<string | null>(null)
+  const list = (photos.data ?? []).filter((p) => p.meal === meal)
+  const shown = list.find((p) => p.path === open)
+  const label = MEALS.find((m) => m.id === meal)!.label
+  if (!list.length) return null
+  return (
+    <>
+      <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 pb-3">
+        {list.map((p, i) => (
+          <button key={p.path} onClick={() => setOpen(p.path)} className="press shrink-0">
+            <img src={p.url} alt={`${label} photo ${i + 1}`} className="h-20 w-20 rounded-control border border-line object-cover" />
+          </button>
+        ))}
+      </div>
+      {shown && (
+        <Sheet open onClose={() => setOpen(null)} title={`${label} photo`}>
+          <img src={shown.url} alt={`${label} photo`} className="mb-3 max-h-[60dvh] w-full rounded-card object-contain" />
+          {del.error && <p className="mb-2 text-sm text-rose-300">{del.error.message}</p>}
+          <Button variant="danger" className="w-full" disabled={del.isPending}
+            onClick={() => { if (confirm('Delete this photo?')) del.mutate({ path: shown.path, date }, { onSuccess: () => setOpen(null) }) }}>
+            <Trash2 size={16} />Delete photo
+          </Button>
+        </Sheet>
+      )}
+    </>
+  )
+}

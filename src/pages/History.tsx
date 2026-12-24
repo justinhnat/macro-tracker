@@ -85,7 +85,7 @@ export function History({ today, openDay }: { today: string; openDay: (d: string
                 )
               })}
             </div>
-            <div className={`mt-1 flex text-center text-[11px] text-slate-500 ${view === 'week' ? 'gap-2' : 'gap-px sm:gap-1'}`}>
+            <div className={`mt-1 flex text-center text-xs text-slate-500 ${view === 'week' ? 'gap-2' : 'gap-px sm:gap-1'}`}>
               {days.map((d, i) => <span key={d} className="min-w-0 flex-1 overflow-visible whitespace-nowrap">{view === 'week' ? 'MTWTFSS'[i] : i % 7 === 0 ? i + 1 : ''}</span>)}
             </div>
             <p className="mt-2 text-xs text-slate-500">Marked line: that day's target. Striped stub: not logged.</p>

@@ -19,7 +19,7 @@ function wrap(ui: ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false, networkMode: 'always' } } })
   qc.setQueryData(['foods'], foods)
   qc.setQueryData(['prefs'], [{ food_id: 'f2', favorite: true, pinned: true, sort_order: 0, hidden: false }])
-  qc.setQueryData(['recent'], { counts: { f1: 3 }, order: ['f1'], usual: { f1: 1.5 } })
+  qc.setQueryData(['recent'], { counts: { f1: 3 }, order: ['f1'], usual: { f1: 1.5 }, rows: [{ food_id: 'f1', meal: 'lunch', log_date: D, created_at: '' }] })
   qc.setQueryData(['entries', D], [entry])
   qc.setQueryData(['dayLog', D], { log_date: D, day_type: 'lifting', creatine: true })
   qc.setQueryData(['goals'], { lifting: { day_type: 'lifting', calories: 2800, protein: 190, carbs: 330, fat: 80 }, rest: { day_type: 'rest', calories: 2400, protein: 180, carbs: 240, fat: 75 } })

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Apple, BookmarkPlus, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Moon, Plus, Sandwich, Sunrise, Trash2, UtensilsCrossed } from 'lucide-react'
+import { PhotoButton, PhotoStrip } from '../components/MealPhotos'
 import { MacroBar, Macros } from '../components/MacroBar'
 import { Button, Collapse, Segmented, Sheet, Skeleton, Stepper, Toast } from '../components/ui'
 import { useAddEntries, useDayLog, useDeleteEntry, useEntries, useFoods, useGoals, useProfile, useSavePreset, useSetDayLog, useUpdateEntry } from '../lib/api'
@@ -21,6 +22,7 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
   const add = useAddEntries()
   const foods = useFoods()
   const [editing, setEditing] = useState<LogEntry | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [removed, setRemoved] = useState<LogEntry | null>(null)
   const [closed, setClosed] = useState<Partial<Record<Meal, boolean>>>({})
 
@@ -58,6 +60,11 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
     const f = foods.data?.find((x) => x.id === removed?.food_id)
     if (removed && f) add.mutate({ date: removed.log_date, items: [{ food: f, meal: removed.meal, servings: removed.servings }] })
     setRemoved(null)
+  }
+
+  function showNotice(message: string) {
+    setNotice(message)
+    window.setTimeout(() => setNotice((n) => (n === message ? null : n)), 4000)
   }
 
   const arrow = 'press flex h-12 w-12 shrink-0 items-center justify-center rounded-control border border-line bg-surface'
@@ -129,8 +136,10 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
                     </span>
                     {items.length > 0 && <ChevronDown size={18} className={`shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />}
                   </button>
+                  <PhotoButton date={date} meal={id} onResult={showNotice} className="h-12 w-11 shrink-0 rounded-control text-slate-400" />
                   <button aria-label={`Add to ${label}`} onClick={() => onAdd(id)} className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><Plus size={22} strokeWidth={2.5} /></button>
                 </div>
+                <PhotoStrip date={date} meal={id} />
                 <Collapse open={open}>
                   <ul className="border-t border-line">
                     {items.map((e) => {
@@ -161,7 +170,7 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
       </div>
 
       <EntrySheet entry={editing} onClose={() => setEditing(null)} onRemove={remove} />
-      <Toast message={removed ? `Removed ${removed.name}` : null} action="Undo" onAction={undoRemove} />
+      <Toast message={removed ? `Removed ${removed.name}` : notice} action={removed ? 'Undo' : undefined} onAction={undoRemove} />
     </div>
   )
 }
