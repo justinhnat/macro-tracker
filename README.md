@@ -5,7 +5,7 @@ Mobile-first PWA for logging food fast, tracking calories, protein, carbs and fa
 **Setup: see [docs/SETUP.md](docs/SETUP.md).**
 
 ## Features
-- Tap a food card to log one serving instantly (with Undo). Tap ⋯ for servings, meal, favorite, pin, edit.
+- Tap + on a food to log your usual amount (with Undo). Tap its name for servings, grams, meal, favorite, pin, edit.
 - Breakfast, lunch, dinner and snacks; edit servings, move between meals, remove.
 - 295 starter foods, your own custom foods, USDA search, and a Dining Hall section for Penn State items you save once and reuse.
 - Pinned foods first (you set the order), then favorites, then what you log most.
@@ -27,6 +27,7 @@ src/
   lib/macros.ts        totals, goal status, averages
   pages/               Today, AddFood, History, Settings
   components/          MacroBar (thermometer), FoodCard, sheets
+  index.css            design tokens: colors, radii, animation timing
 supabase/
   migrations/          schema + RLS, starter foods (run in order)
   functions/food-search  USDA search Edge Function

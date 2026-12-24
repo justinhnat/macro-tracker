@@ -50,7 +50,7 @@ export function FoodEditor({ open, onClose, food, dining = false, onSaved }: {
           <Field label="Fat (g)">{numInput('fat')}</Field>
         </div>
         {estCals > 0 && Math.abs(estCals - (form.calories || 0)) > 25 && (
-          <button type="button" className="text-xs text-emerald-300 underline" onClick={() => set('calories', estCals)}>
+          <button type="button" className="text-xs min-h-11 text-hit underline" onClick={() => set('calories', estCals)}>
             Macros add up to about {estCals} kcal. Use that?
           </button>
         )}

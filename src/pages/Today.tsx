@@ -1,10 +1,14 @@
 import { useMemo, useState } from 'react'
-import { MacroBar } from '../components/MacroBar'
-import { Button, Sheet, Stepper } from '../components/ui'
-import { useDayLog, useDeleteEntry, useEntries, useGoals, useProfile, useSavePreset, useSetDayLog, useUpdateEntry } from '../lib/api'
+import { Apple, BookmarkPlus, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Moon, Plus, Sandwich, Sunrise, Trash2, UtensilsCrossed } from 'lucide-react'
+import { MacroBar, Macros } from '../components/MacroBar'
+import { Button, Collapse, Segmented, Sheet, Skeleton, Stepper, Toast } from '../components/ui'
+import { useAddEntries, useDayLog, useDeleteEntry, useEntries, useFoods, useGoals, useProfile, useSavePreset, useSetDayLog, useUpdateEntry } from '../lib/api'
 import { addDays, friendlyDate } from '../lib/dates'
-import { entryMacros, fmt, MACRO_KEYS, sumEntries } from '../lib/macros'
+import { entryMacros, fmt, sumEntries } from '../lib/macros'
+import { haptic } from '../lib/ui-hooks'
 import { MEALS, type DayType, type LogEntry, type Meal } from '../lib/types'
+
+export const MEAL_ICON = { breakfast: Sunrise, lunch: Sandwich, dinner: UtensilsCrossed, snack: Apple }
 
 export function Today({ date, today, setDate, onAdd }: { date: string; today: string; setDate: (d: string) => void; onAdd: (meal: Meal) => void }) {
   const entries = useEntries(date)
@@ -13,7 +17,12 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
   const profile = useProfile()
   const setDay = useSetDayLog()
   const savePreset = useSavePreset()
+  const del = useDeleteEntry()
+  const add = useAddEntries()
+  const foods = useFoods()
   const [editing, setEditing] = useState<LogEntry | null>(null)
+  const [removed, setRemoved] = useState<LogEntry | null>(null)
+  const [closed, setClosed] = useState<Partial<Record<Meal, boolean>>>({})
 
   const dayType: DayType = dayLog.data?.day_type ?? profile.data?.default_day_type ?? 'rest'
   const creatine = dayLog.data?.creatine ?? false
@@ -21,8 +30,10 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
   const tol = profile.data?.tolerance_pct ?? 5
   const list = entries.data ?? []
   const totals = useMemo(() => sumEntries(list), [list])
-  const update = (patch: Partial<{ day_type: DayType; creatine: boolean }>) =>
+  const update = (patch: Partial<{ day_type: DayType; creatine: boolean }>) => {
+    haptic()
     setDay.mutate({ log_date: date, day_type: dayType, creatine, ...patch })
+  }
 
   async function saveMealAsPreset(meal: Meal, items: LogEntry[]) {
     const withFood = items.filter((e) => e.food_id)
@@ -30,99 +41,151 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
     const name = prompt('Name this meal preset', `${MEALS.find((m) => m.id === meal)?.label} ${friendlyDate(date, today)}`)
     if (!name) return
     await savePreset.mutateAsync({ name, default_meal: meal, items: withFood.map((e) => ({ food_id: e.food_id!, servings: e.servings })) })
-    alert(`Saved "${name}". Find it under Presets when adding food.`)
+    alert(`Saved "${name}". Find it under Meals.`)
   }
 
-  return (
-    <div className="space-y-5">
-      <header className="flex items-center justify-between">
-        <button className="h-11 w-11 rounded-xl bg-slate-900 text-xl" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">‹</button>
-        <button className="text-center" onClick={() => setDate(today)}>
-          <div className="text-xl font-bold">{friendlyDate(date, today)}</div>
-          {date !== today && <div className="text-xs text-emerald-300">Tap for today</div>}
-        </button>
-        <button className="h-11 w-11 rounded-xl bg-slate-900 text-xl" onClick={() => setDate(addDays(date, 1))} aria-label="Next day">›</button>
-      </header>
+  function remove(e: LogEntry) {
+    haptic()
+    del.mutate(e)
+    // Undo re-adds from the saved food, so only offer it when that food still exists unchanged.
+    const f = foods.data?.find((x) => x.id === e.food_id)
+    if (f && f.calories === e.calories && f.protein === e.protein && f.carbs === e.carbs && f.fat === e.fat) {
+      setRemoved(e)
+      window.setTimeout(() => setRemoved((r) => (r?.id === e.id ? null : r)), 4000)
+    }
+  }
+  function undoRemove() {
+    const f = foods.data?.find((x) => x.id === removed?.food_id)
+    if (removed && f) add.mutate({ date: removed.log_date, items: [{ food: f, meal: removed.meal, servings: removed.servings }] })
+    setRemoved(null)
+  }
 
-      <div className="flex gap-2">
-        <div className="flex flex-1 rounded-xl bg-slate-900 p-1">
-          {(['lifting', 'rest'] as const).map((t) => (
-            <button key={t} onClick={() => update({ day_type: t })}
-              className={`flex-1 rounded-lg py-2 text-sm font-semibold ${dayType === t ? 'bg-slate-700 text-white' : 'text-slate-400'}`}>
-              {t === 'lifting' ? '🏋️ Lifting' : '😴 Rest'}
+  const arrow = 'press flex h-12 w-12 shrink-0 items-center justify-center rounded-control border border-line bg-surface'
+
+  return (
+    <div className="space-y-3">
+      <header className="flex items-center gap-2">
+        <button className={arrow} onClick={() => setDate(addDays(date, -1))} aria-label="Previous day"><ChevronLeft /></button>
+        <label className="press relative flex min-h-12 flex-1 cursor-pointer flex-col items-center justify-center">
+          <span className="flex items-center gap-2 text-xl font-bold"><CalendarDays size={18} className="text-hit" />{friendlyDate(date, today)}</span>
+          <input type="date" aria-label="Pick a date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)}
+            onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* native picker opens on its own */ } }}
+            className="absolute inset-0 w-full cursor-pointer opacity-0" />
+        </label>
+        <button className={arrow} onClick={() => setDate(addDays(date, 1))} aria-label="Next day"><ChevronRight /></button>
+      </header>
+      {date !== today && <button onClick={() => setDate(today)} className="press mx-auto block min-h-11 px-4 text-sm font-semibold text-hit">Back to today</button>}
+
+      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
+        <div className="space-y-3 lg:sticky lg:top-4">
+          <section className="card space-y-4 p-4">
+            {goal ? (
+              <>
+                {(['protein', 'carbs', 'fat'] as const).map((k) => <MacroBar key={k} large k={k} value={totals[k]} goal={goal[k]} tolerancePct={tol} />)}
+                <div className="border-t border-line pt-3">
+                  <MacroBar compact k="calories" value={totals.calories} goal={goal.calories} tolerancePct={tol} />
+                </div>
+              </>
+            ) : <Skeleton rows={4} className="h-10" />}
+          </section>
+
+          <div className="flex gap-2">
+            <div className="flex-1">
+              <Segmented label="Day type" value={dayType} onChange={(t) => update({ day_type: t })} options={[
+                { id: 'lifting', label: <><Dumbbell size={16} />Lifting</> },
+                { id: 'rest', label: <><Moon size={16} />Rest</> },
+              ]} />
+            </div>
+            <button role="checkbox" aria-checked={creatine} onClick={() => update({ creatine: !creatine })}
+              className={`press flex items-center gap-2 rounded-control border px-3 text-sm font-semibold ${creatine ? 'border-hit/50 bg-hit/15 text-hit' : 'border-line bg-surface text-slate-300'}`}>
+              <span className={`flex h-6 w-6 items-center justify-center rounded-lg border-2 ${creatine ? 'border-hit bg-hit text-slate-950' : 'border-slate-500'}`}>
+                {creatine && <Check size={16} strokeWidth={3.5} className="animate-pop" />}
+              </span>
+              Creatine
             </button>
-          ))}
+          </div>
         </div>
-        <button onClick={() => update({ creatine: !creatine })}
-          className={`rounded-xl px-4 text-sm font-semibold ${creatine ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-slate-300'}`}>
-          {creatine ? '✓ Creatine' : 'Creatine?'}
-        </button>
+
+        <div className="space-y-2">
+          {entries.isLoading ? <Skeleton rows={4} /> : MEALS.map(({ id, label }) => {
+            const items = list.filter((e) => e.meal === id)
+            const sub = sumEntries(items)
+            const open = items.length > 0 && !closed[id]
+            const Icon = MEAL_ICON[id]
+            return (
+              <section key={id} className="card overflow-hidden" aria-label={label}>
+                <div className="flex items-center gap-1 p-1.5">
+                  <button disabled={!items.length} aria-expanded={open} onClick={() => setClosed((c) => ({ ...c, [id]: !c[id] }))}
+                    className="press flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-control px-2 text-left">
+                    <Icon size={20} className={items.length ? 'text-hit' : 'text-slate-500'} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className={`font-semibold ${items.length ? '' : 'text-slate-400'}`}>{label}</span>
+                        {items.length > 0 && <span className="text-xs tabular-nums text-slate-500">{fmt(sub.calories)} kcal</span>}
+                      </span>
+                      {items.length > 0
+                        ? <span className="block text-slate-400"><Macros big {...sub} /></span>
+                        : <span className="block text-xs text-slate-500">Nothing logged</span>}
+                    </span>
+                    {items.length > 0 && <ChevronDown size={18} className={`shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />}
+                  </button>
+                  <button aria-label={`Add to ${label}`} onClick={() => onAdd(id)} className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-hit/15 text-hit"><Plus size={22} strokeWidth={2.5} /></button>
+                </div>
+                <Collapse open={open}>
+                  <ul className="border-t border-line">
+                    {items.map((e) => {
+                      const m = entryMacros(e)
+                      return (
+                        <li key={e.id} className="flex items-center border-b border-line/60">
+                          <button onClick={() => setEditing(e)} className="press flex min-h-14 min-w-0 flex-1 items-center justify-between gap-2 py-2 pl-3.5 text-left">
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-medium">{e.name}</span>
+                              <span className="block text-xs text-slate-400">{e.servings !== 1 && `${e.servings} × `}{e.serving_size} {e.serving_unit}</span>
+                              <span className="block text-xs text-slate-400"><Macros {...m} /></span>
+                            </span>
+                            <span className="shrink-0 text-xs tabular-nums text-slate-500">{fmt(m.calories)} kcal</span>
+                          </button>
+                          <button aria-label={`Remove ${e.name}`} onClick={() => remove(e)} className="press flex h-12 w-12 shrink-0 items-center justify-center text-slate-500"><Trash2 size={17} /></button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  {items.some((e) => e.food_id) && (
+                    <button onClick={() => saveMealAsPreset(id, items)} className="press flex min-h-11 w-full items-center justify-center gap-2 text-sm text-slate-400"><BookmarkPlus size={16} />Save meal</button>
+                  )}
+                </Collapse>
+              </section>
+            )
+          })}
+        </div>
       </div>
 
-      <section className="space-y-3 rounded-2xl bg-slate-900 p-4">
-        {goal ? MACRO_KEYS.map((k) => <MacroBar key={k} k={k} value={totals[k]} goal={goal[k]} tolerancePct={tol} />)
-          : <p className="text-sm text-slate-400">Loading goals…</p>}
-      </section>
-
-      {MEALS.map(({ id, label }) => {
-        const items = list.filter((e) => e.meal === id)
-        const sub = sumEntries(items)
-        return (
-          <section key={id}>
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="font-semibold">{label} <span className="ml-1 text-sm font-normal text-slate-400">{items.length ? `${fmt(sub.calories)} kcal · ${fmt(sub.protein, 'protein')}g P` : ''}</span></h3>
-              <div className="flex gap-1">
-                {items.some((e) => e.food_id) && <button className="rounded-lg px-2 py-1 text-xs text-slate-400" onClick={() => saveMealAsPreset(id, items)}>Save meal</button>}
-                <button className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-emerald-300" onClick={() => onAdd(id)}>+ Add</button>
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              {items.map((e) => {
-                const m = entryMacros(e)
-                return (
-                  <button key={e.id} onClick={() => setEditing(e)} className="flex w-full items-center justify-between rounded-xl bg-slate-900/60 px-3 py-2.5 text-left active:bg-slate-800">
-                    <div className="min-w-0">
-                      <div className="truncate font-medium">{e.name}</div>
-                      <div className="text-xs text-slate-400">{e.servings !== 1 && `${e.servings} × `}{e.serving_size} {e.serving_unit}</div>
-                    </div>
-                    <div className="shrink-0 text-right text-sm tabular-nums">
-                      <div className="font-semibold">{fmt(m.calories)}</div>
-                      <div className="text-xs text-slate-400">{fmt(m.protein, 'protein')}P {fmt(m.carbs, 'carbs')}C {fmt(m.fat, 'fat')}F</div>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          </section>
-        )
-      })}
-
-      <EntrySheet entry={editing} onClose={() => setEditing(null)} />
+      <EntrySheet entry={editing} onClose={() => setEditing(null)} onRemove={remove} />
+      <Toast message={removed ? `Removed ${removed.name}` : null} action="Undo" onAction={undoRemove} />
     </div>
   )
 }
 
-function EntrySheet({ entry, onClose }: { entry: LogEntry | null; onClose: () => void }) {
+function EntrySheet({ entry, onClose, onRemove }: { entry: LogEntry | null; onClose: () => void; onRemove: (e: LogEntry) => void }) {
   const update = useUpdateEntry()
-  const del = useDeleteEntry()
   const [servings, setServings] = useState(entry?.servings ?? 1)
   const [meal, setMeal] = useState<Meal>(entry?.meal ?? 'snack')
   const [lastId, setLastId] = useState<string | null>(null)
   if (entry && entry.id !== lastId) { setLastId(entry.id); setServings(entry.servings); setMeal(entry.meal) }
   if (!entry) return null
   const m = entryMacros({ ...entry, servings })
+  const close = () => { setLastId(null); onClose() }
   return (
-    <Sheet open onClose={onClose} title={entry.name}>
-      <p className="-mt-3 mb-4 text-sm text-slate-400">{fmt(m.calories)} kcal · {fmt(m.protein, 'protein')}g P · {fmt(m.carbs, 'carbs')}g C · {fmt(m.fat, 'fat')}g F</p>
-      <div className="mb-4"><Stepper value={servings} onChange={setServings} /></div>
-      <div className="mb-5 flex gap-2 overflow-x-auto">
-        {MEALS.map((x) => (
-          <button key={x.id} onClick={() => setMeal(x.id)} className={`rounded-full px-3 py-1.5 text-sm ${meal === x.id ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>{x.label}</button>
-        ))}
+    <Sheet open onClose={close} title={entry.name}>
+      <div className="mb-4 flex items-baseline gap-3 text-sm text-slate-400">
+        <span className="text-3xl font-bold tabular-nums text-white">{fmt(m.calories)}<span className="ml-1 text-sm font-normal text-slate-400">kcal</span></span>
+        <Macros {...m} />
       </div>
+      <div className="mb-4"><Stepper value={servings} onChange={setServings} /></div>
+      <div className="mb-4"><Segmented label="Meal" options={MEALS} value={meal} onChange={setMeal} /></div>
       <div className="flex gap-2">
-        <Button variant="danger" className="flex-1" onClick={() => { del.mutate(entry); onClose() }}>Remove</Button>
-        <Button className="flex-1" onClick={() => { update.mutate({ id: entry.id, log_date: entry.log_date, servings, meal }); onClose() }}>Save</Button>
+        <Button variant="danger" className="flex-1" onClick={() => { onRemove(entry); close() }}><Trash2 size={16} />Remove</Button>
+        <Button className="flex-1" disabled={!(servings > 0)} onClick={() => { update.mutate({ id: entry.id, log_date: entry.log_date, servings, meal }); close() }}>Save</Button>
       </div>
     </Sheet>
   )

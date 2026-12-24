@@ -1,17 +1,28 @@
 import { useEffect, useState } from 'react'
+import { ChartColumn, House, Plus, Settings as Cog, Utensils } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
+import { Skeleton } from './components/ui'
 import { Login } from './components/Login'
 import { configured, supabase } from './lib/supabase'
 import { defaultMealForNow, useToday } from './lib/dates'
 import { useRealtimeSync } from './lib/realtime'
+import { haptic } from './lib/ui-hooks'
 import type { Meal } from './lib/types'
 import { Today } from './pages/Today'
 import { AddFood } from './pages/AddFood'
 import { History } from './pages/History'
 import { Settings } from './pages/Settings'
 
-type Tab = 'today' | 'add' | 'history' | 'settings'
+type Tab = 'today' | 'history' | 'add' | 'meals' | 'settings'
+// Left to right, so screens slide in from the side you tapped.
+const NAV: { id: Tab; label: string; icon: typeof House }[] = [
+  { id: 'today', label: 'Today', icon: House },
+  { id: 'history', label: 'History', icon: ChartColumn },
+  { id: 'add', label: 'Add', icon: Plus },
+  { id: 'meals', label: 'Meals', icon: Utensils },
+  { id: 'settings', label: 'Settings', icon: Cog },
+]
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -27,7 +38,7 @@ export default function App() {
   }, [qc])
 
   if (!configured) return <NotConfigured />
-  if (session === undefined) return <div className="flex h-full items-center justify-center text-slate-500">Loading…</div>
+  if (session === undefined) return <div className="mx-auto max-w-md p-4"><Skeleton rows={5} className="h-20" /></div>
   if (!session) return <Login />
   return <Shell userId={session.user.id} email={session.user.email} />
 }
@@ -44,31 +55,40 @@ function Shell({ userId, email }: { userId: string; email?: string }) {
   useEffect(() => { if (followToday) setDate(today) }, [today, followToday])
   const pickDate = (d: string) => { setDate(d); setFollowToday(d === today) }
 
-  const tabs: { id: Tab; label: string; icon: string }[] = [
-    { id: 'today', label: 'Today', icon: '◎' },
-    { id: 'add', label: 'Add', icon: '＋' },
-    { id: 'history', label: 'History', icon: '▤' },
-    { id: 'settings', label: 'Settings', icon: '⚙' },
-  ]
+  const [slide, setSlide] = useState('animate-fade')
+  const go = (next: Tab) => {
+    setSlide(NAV.findIndex((n) => n.id === next) >= NAV.findIndex((n) => n.id === tab) ? 'animate-from-right' : 'animate-from-left')
+    setTab(next)
+    window.scrollTo(0, 0)
+  }
+  const current = NAV.findIndex((n) => n.id === tab)
+  const addProps = { date, today, meal, setMeal, onDone: () => go('today') }
 
   return (
-    <div className="mx-auto flex min-h-full max-w-2xl flex-col">
-      <main className="flex-1 px-4 pb-28 pt-safe">
-        <div className="pt-3">
-          {tab === 'today' && <Today date={date} today={today} setDate={pickDate} onAdd={(m) => { setMeal(m); setTab('add') }} />}
-          {tab === 'add' && <AddFood date={date} today={today} meal={meal} setMeal={setMeal} onDone={() => setTab('today')} />}
-          {tab === 'history' && <History today={today} openDay={(d) => { pickDate(d); setTab('today') }} />}
-          {tab === 'settings' && <Settings email={email} />}
+    <div className="mx-auto max-w-2xl overflow-x-clip lg:max-w-5xl">
+      <main className="px-4 pb-36">
+        <div key={tab} className={slide}>
+          <div className={tab === 'add' || tab === 'meals' ? '' : 'pt-safe'}>
+            {tab === 'today' && <Today date={date} today={today} setDate={pickDate} onAdd={(m) => { setMeal(m); go('add') }} />}
+            {tab === 'add' && <AddFood {...addProps} />}
+            {tab === 'meals' && <AddFood {...addProps} initialTab="presets" />}
+            {tab === 'history' && <div className="mx-auto max-w-2xl"><History today={today} openDay={(d) => { pickDate(d); go('today') }} /></div>}
+            {tab === 'settings' && <div className="mx-auto max-w-2xl"><Settings email={email} /></div>}
+          </div>
         </div>
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-slate-950/95 pb-safe backdrop-blur">
-        <div className="mx-auto flex max-w-2xl">
-          {tabs.map((t) => (
-            <button key={t.id}
-              onClick={() => { if (t.id === 'add') setMeal(date === today ? defaultMealForNow() : meal); setTab(t.id) }}
-              className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-xs ${tab === t.id ? 'text-emerald-300' : 'text-slate-400'}`}>
-              <span className={`text-xl leading-none ${t.id === 'add' ? 'flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-slate-950' : ''}`}>{t.icon}</span>
-              {t.id !== 'add' && t.label}
+      <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-safe">
+        <div className="pointer-events-auto relative mx-auto grid max-w-md grid-cols-5 rounded-3xl border border-line bg-surface/95 px-1 shadow-2xl backdrop-blur">
+          <span aria-hidden className={`absolute left-1 top-1 h-[calc(100%-0.5rem)] rounded-2xl bg-hit/12 transition-[transform,opacity] duration-200 ease-out-soft ${tab === 'add' ? 'opacity-0' : ''}`}
+            style={{ width: 'calc((100% - 0.5rem) / 5)', transform: `translateX(${current * 100}%)` }} />
+          {NAV.map(({ id, label, icon: Icon }) => (
+            <button key={id} aria-current={tab === id ? 'page' : undefined}
+              onClick={() => { haptic(); if (id === 'add' || id === 'meals') setMeal(date === today ? defaultMealForNow() : meal); go(id) }}
+              className={`press relative flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${tab === id ? 'text-hit' : 'text-slate-400'}`}>
+              {id === 'add'
+                ? <span className={`-mt-8 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-emerald-300 to-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30 ring-4 ring-ink ${tab === 'add' ? 'scale-105' : ''}`}><Icon size={30} strokeWidth={2.75} /></span>
+                : <Icon size={22} />}
+              {label}
             </button>
           ))}
         </div>

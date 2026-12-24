@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
+import { summarizeRecent } from './recent'
 import type { DailyTotal, DayLog, DayType, Food, FoodPref, Goal, LogEntry, Meal, Preset, Profile } from './types'
 
 async function must<T>(p: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
@@ -43,22 +44,15 @@ export function usePrefs() {
   })
 }
 
-/** food_id -> number of times logged recently, plus ordered list of most recent ids. */
+/** food_id -> times logged recently and your usual serving count, plus ids ordered by most recent. */
 export function useRecent() {
   return useQuery({
     queryKey: ['recent'],
     queryFn: async () => {
-      const rows = await must<{ food_id: string | null }[]>(
-        supabase.from('log_entries').select('food_id').not('food_id', 'is', null).order('created_at', { ascending: false }).limit(400),
+      const rows = await must<{ food_id: string | null; servings: number }[]>(
+        supabase.from('log_entries').select('food_id,servings').not('food_id', 'is', null).order('created_at', { ascending: false }).limit(400),
       )
-      const counts = new Map<string, number>()
-      const order: string[] = []
-      for (const r of rows) {
-        if (!r.food_id) continue
-        if (!counts.has(r.food_id)) order.push(r.food_id)
-        counts.set(r.food_id, (counts.get(r.food_id) ?? 0) + 1)
-      }
-      return { counts: Object.fromEntries(counts), order }
+      return summarizeRecent(rows)
     },
   })
 }

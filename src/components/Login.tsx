@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Drumstick } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { Button, inputCls } from './ui'
 
@@ -23,11 +24,11 @@ export function Login() {
     <div className="flex min-h-full items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center">
-          <div className="text-5xl">🍗</div>
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl border border-line bg-hit/10 text-hit"><Drumstick size={40} /></div>
           <h1 className="mt-3 text-3xl font-bold">Macros</h1>
           <p className="mt-1 text-slate-400">Sign in to sync your phone and computer.</p>
         </div>
-        <Button className="flex w-full items-center justify-center gap-2 bg-white text-slate-900 hover:bg-slate-200" onClick={google}>
+        <Button variant="ghost" className="w-full !bg-none !bg-white !text-slate-900" onClick={google}>
           <span className="text-lg font-bold">G</span> Continue with Google
         </Button>
         <div className="flex items-center gap-3 text-xs text-slate-500"><div className="h-px flex-1 bg-slate-800" />or<div className="h-px flex-1 bg-slate-800" /></div>

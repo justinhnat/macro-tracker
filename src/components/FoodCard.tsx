@@ -1,28 +1,64 @@
+import { useEffect, useRef, useState } from 'react'
+import { Check, Pin, Plus, Star } from 'lucide-react'
+import { fmt } from '../lib/macros'
 import type { Food } from '../lib/types'
+import { Macros } from './MacroBar'
+import { Collapse, SERVING_PRESETS } from './ui'
 
-export function FoodCard({ food, favorite, pinned, onTap, onMore }: { food: Food; favorite?: boolean; pinned?: boolean; onTap: () => void; onMore: () => void }) {
+export function FoodCard({ food, favorite, pinned, usual = 1, onLog, onOpen }: {
+  food: Food; favorite?: boolean; pinned?: boolean; usual?: number
+  onLog: (servings: number) => void
+  onOpen: () => void
+}) {
+  const [picked, setPicked] = useState<number | null>(null)
+  const [open, setOpen] = useState(false)
+  const [done, setDone] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const servings = picked ?? usual
+
+  function add() {
+    onLog(servings)
+    setOpen(false)
+    setDone(true)
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setDone(false), 900)
+  }
+
   return (
-    <div className="relative">
-      <button
-        onClick={onTap}
-        className="flex h-full min-h-[108px] w-full flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900 p-3 text-left transition active:scale-[0.97] active:border-emerald-500"
-      >
-        <div className="pr-7">
-          <div className="line-clamp-2 font-semibold leading-tight">{food.name}</div>
-          <div className="mt-0.5 text-xs text-slate-400">{food.serving_size} {food.serving_unit}</div>
-        </div>
-        <div className="mt-2">
-          <div className="text-lg font-bold tabular-nums">{Math.round(food.calories)}<span className="ml-0.5 text-xs font-normal text-slate-400">kcal</span></div>
-          <div className="flex gap-2 text-xs tabular-nums text-slate-400">
-            <span><b className="text-rose-300">P</b> {food.protein}</span>
-            <span><b className="text-amber-300">C</b> {food.carbs}</span>
-            <span><b className="text-sky-300">F</b> {food.fat}</span>
+    <div className="card overflow-hidden">
+      <div className="flex items-stretch gap-1 p-1.5">
+        <button onClick={onOpen} className="press min-w-0 flex-1 rounded-control p-2 text-left">
+          <div className="flex items-start gap-1.5">
+            {pinned && <Pin size={13} className="mt-1 shrink-0 fill-hit text-hit" aria-label="Pinned" />}
+            {favorite && <Star size={13} className="mt-1 shrink-0 fill-carbs text-carbs" aria-label="Favorite" />}
+            <span className="line-clamp-2 font-semibold leading-snug">{food.name}</span>
+          </div>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-xs text-slate-400">
+            <Macros big protein={food.protein * servings} carbs={food.carbs * servings} fat={food.fat * servings} />
+            <span className="tabular-nums text-slate-500">{fmt(food.calories * servings)} kcal</span>
+          </div>
+        </button>
+        <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`Change amount of ${food.name}`}
+          className={`press my-1 min-w-12 shrink-0 rounded-control px-2 text-sm font-semibold tabular-nums ${open ? 'bg-hit/20 text-hit' : 'bg-raised text-slate-300'}`}>
+          {servings}×
+        </button>
+        <button onClick={add} aria-label={`Add ${food.name}`}
+          className={`press my-1 flex w-14 shrink-0 items-center justify-center rounded-control ${done ? 'bg-hit text-slate-950' : 'bg-hit/15 text-hit'}`}>
+          {done ? <Check size={24} strokeWidth={3} className="animate-pop" /> : <Plus size={24} strokeWidth={2.5} />}
+        </button>
+      </div>
+      <Collapse open={open}>
+        <div className="border-t border-line p-2.5">
+          <div className="mb-1.5 text-xs text-slate-400">1 serving is {food.serving_size} {food.serving_unit}</div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {SERVING_PRESETS.map((q) => (
+              <button key={q} onClick={() => { setPicked(q); setOpen(false) }}
+                className={`press min-h-11 rounded-control text-sm font-semibold ${servings === q ? 'bg-hit text-slate-950' : 'bg-raised text-slate-300'}`}>{q}×</button>
+            ))}
           </div>
         </div>
-      </button>
-      <button onClick={onMore} aria-label={`Options for ${food.name}`} className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 active:bg-slate-800">
-        {pinned ? '📌' : favorite ? '★' : '⋯'}
-      </button>
+      </Collapse>
     </div>
   )
 }

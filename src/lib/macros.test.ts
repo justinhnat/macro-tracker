@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { summarizeRecent } from './recent'
 import { averages, goalStatus, sumEntries } from './macros'
 import { addDays, endOfMonth, startOfWeek } from './dates'
 
@@ -33,5 +34,14 @@ describe('dates', () => {
     expect(addDays('2024-03-01', -1)).toBe('2024-02-29')
     expect(startOfWeek('2026-12-23')).toBe('2026-12-21')
     expect(endOfMonth('2026-02-10')).toBe('2026-02-28')
+  })
+})
+
+describe('usual servings', () => {
+  it('picks the most common amount, latest on a tie', () => {
+    const r = summarizeRecent([{ food_id: 'a', servings: 2 }, { food_id: 'a', servings: '1.50' }, { food_id: 'a', servings: 1.5 }, { food_id: 'b', servings: 2 }, { food_id: 'b', servings: 1 }])
+    expect(r.usual).toEqual({ a: 1.5, b: 2 })
+    expect(r.order).toEqual(['a', 'b'])
+    expect(r.counts).toEqual({ a: 3, b: 2 })
   })
 })

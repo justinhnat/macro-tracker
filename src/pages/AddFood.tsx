@@ -1,25 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ExternalLink, Plus, Search, X } from 'lucide-react'
 import { FoodCard } from '../components/FoodCard'
 import { FoodEditor } from '../components/FoodEditor'
 import { FoodSheet } from '../components/FoodSheet'
-import { Button, inputCls, Toast } from '../components/ui'
+import { Button, inputCls, Segmented, Skeleton, Toast } from '../components/ui'
+import { Macros } from '../components/MacroBar'
+import { haptic } from '../lib/ui-hooks'
 import { searchOnline, useAddEntries, useDeleteEntry, useFoods, usePrefs, usePresets, useRecent, useSaveFood, type OnlineFood } from '../lib/api'
 import { friendlyDate } from '../lib/dates'
 import { fmt } from '../lib/macros'
 import { MEALS, type Food, type FoodPref, type LogEntry, type Meal } from '../lib/types'
 
-type Tab = 'quick' | 'presets' | 'dining' | 'all' | 'online'
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'quick', label: 'My foods' },
+export type AddTab = 'quick' | 'favorites' | 'recent' | 'all' | 'presets' | 'dining' | 'online'
+const TABS: { id: AddTab; label: string }[] = [
+  { id: 'quick', label: 'Frequent' },
+  { id: 'favorites', label: 'Favorites' },
+  { id: 'recent', label: 'Recent' },
+  { id: 'all', label: 'All foods' },
   { id: 'presets', label: 'Meals' },
   { id: 'dining', label: 'Dining hall' },
-  { id: 'all', label: 'All foods' },
   { id: 'online', label: 'Search USDA' },
 ]
 // Penn State daily menu page. It opens in the browser; the app does not scrape it.
 const PSU_MENU_URL = 'https://www.absecom.psu.edu/menus/user-pages/daily-menu.cfm?locationNum=16&exp=up'
 
-export function AddFood({ date, today, meal, setMeal, onDone }: { date: string; today: string; meal: Meal; setMeal: (m: Meal) => void; onDone: () => void }) {
+export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quick' }: { date: string; today: string; meal: Meal; setMeal: (m: Meal) => void; onDone: () => void; initialTab?: AddTab }) {
   const foods = useFoods()
   const prefs = usePrefs()
   const recent = useRecent()
@@ -27,7 +32,7 @@ export function AddFood({ date, today, meal, setMeal, onDone }: { date: string; 
   const add = useAddEntries()
   const del = useDeleteEntry()
   const saveFood = useSaveFood()
-  const [tab, setTab] = useState<Tab>('quick')
+  const [tab, setTab] = useState<AddTab>(initialTab)
   const [q, setQ] = useState('')
   const [sheetFood, setSheetFood] = useState<Food | null>(null)
   const [editor, setEditor] = useState<{ food?: Food | null; dining?: boolean } | null>(null)
@@ -68,11 +73,12 @@ export function AddFood({ date, today, meal, setMeal, onDone }: { date: string; 
   }
 
   async function log(items: { food: Food; meal: Meal; servings: number }[], label: string) {
-    if (!navigator.vibrate) { /* no haptics on iOS web */ } else navigator.vibrate(10)
+    haptic()
     const rows = await add.mutateAsync({ date, items }).catch((e: Error) => { showToast(`Couldn't add: ${e.message}`); return null })
     if (rows) showToast(`Added ${label}`, rows)
   }
-  const quickLog = (f: Food) => log([{ food: f, meal, servings: 1 }], f.name)
+  const usual = (id: string) => recent.data?.usual?.[id] ?? 1
+  const quickLog = (f: Food, servings = usual(f.id)) => log([{ food: f, meal, servings }], f.name)
 
   function undo() {
     toast?.undo?.forEach((e) => del.mutate({ id: e.id, log_date: e.log_date }))
@@ -80,84 +86,101 @@ export function AddFood({ date, today, meal, setMeal, onDone }: { date: string; 
   }
 
   const grid = (list: Food[], empty: string) =>
-    list.length ? (
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+    foods.isLoading ? <Skeleton rows={5} className="h-[76px]" /> : list.length ? (
+      <div className="grid items-start gap-2 md:grid-cols-2">
         {list.map((f) => (
-          <FoodCard key={f.id} food={f} favorite={prefMap.get(f.id)?.favorite} pinned={prefMap.get(f.id)?.pinned} onTap={() => quickLog(f)} onMore={() => setSheetFood(f)} />
+          <FoodCard key={f.id} food={f} usual={usual(f.id)} favorite={prefMap.get(f.id)?.favorite} pinned={prefMap.get(f.id)?.pinned} onLog={(n) => quickLog(f, n)} onOpen={() => setSheetFood(f)} />
         ))}
       </div>
-    ) : <p className="py-8 text-center text-sm text-slate-400">{empty}</p>
+    ) : <p className="rounded-card border border-dashed border-line px-6 py-8 text-center text-sm text-slate-400">{empty}</p>
+
+  const favorites = visible.filter((f) => prefMap.get(f.id)?.favorite).sort((a, b) => (recent.data?.counts[b.id] ?? 0) - (recent.data?.counts[a.id] ?? 0))
+  const recents = (recent.data?.order ?? []).map((id) => byId.get(id)).filter((f): f is Food => Boolean(f) && !prefMap.get(f!.id)?.hidden).slice(0, 30)
+
+  const saveOnline = (o: OnlineFood) => saveFood.mutateAsync({ ...o, brand: o.brand, category: 'Custom', source: 'usda' })
+  const online = (term: string) => (
+    <OnlineSearch query={term}
+      onAdd={async (o) => quickLog(await saveOnline(o))}
+      onOpen={async (o) => setSheetFood(await saveOnline(o))} />
+  )
 
   return (
-    <div className="space-y-4">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold">Add food</h1>
-          <p className="text-xs text-slate-400">{friendlyDate(date, today)} · tap a card to add 1 serving</p>
+    <div className="space-y-3">
+      {/* Search, meal and filters stay put while the list scrolls. */}
+      <div className="sticky top-0 z-20 -mx-4 space-y-2 border-b border-line bg-ink/95 px-4 pb-2 pt-[max(env(safe-area-inset-top),0.5rem)] backdrop-blur">
+        <header className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-bold">Add food</h1>
+            <p className="text-xs text-slate-400">{friendlyDate(date, today)}. Tap + to log, or the name for details.</p>
+          </div>
+          <Button variant="ghost" className="py-2" onClick={onDone}>Done</Button>
+        </header>
+        <div className="relative">
+          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input type="search" placeholder="Search foods…" aria-label="Search foods" className={`${inputCls} px-10 [&::-webkit-search-cancel-button]:hidden`} value={q} onChange={(e) => setQ(e.target.value)} />
+          {q && <button aria-label="Clear search" onClick={() => setQ('')} className="press absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-slate-400"><X size={18} /></button>}
         </div>
-        <Button variant="ghost" className="py-2" onClick={onDone}>Done</Button>
-      </header>
-
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {MEALS.map((m) => (
-          <button key={m.id} onClick={() => setMeal(m.id)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium ${meal === m.id ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-slate-300'}`}>{m.label}</button>
-        ))}
+        <Segmented label="Meal" options={MEALS} value={meal} onChange={setMeal} />
+        {!searched && (
+          <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+            {TABS.map((t) => (
+              <button key={t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}
+                className={`press min-h-10 shrink-0 rounded-full px-4 text-sm font-medium ${tab === t.id ? 'bg-slate-100 text-slate-900' : 'bg-raised text-slate-300'}`}>{t.label}</button>
+            ))}
+          </div>
+        )}
       </div>
-
-      <input type="search" placeholder="Search foods…" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} />
 
       {searched ? (
         <div className="space-y-3">
           {grid(searched, 'No match in your foods.')}
           <div className="flex gap-2">
-            <Button variant="ghost" className="flex-1 text-sm" onClick={() => { setTab('online'); }}>Search USDA for "{q}"</Button>
-            <Button variant="ghost" className="flex-1 text-sm" onClick={() => setEditor({ food: null })}>+ New food</Button>
+            <Button variant="ghost" className="flex-1 text-sm" onClick={() => setTab('online')}><Search size={16} />Search USDA for "{q}"</Button>
+            <Button variant="ghost" className="text-sm" onClick={() => setEditor({ food: null })}><Plus size={16} />New food</Button>
           </div>
-          {tab === 'online' && <OnlineSearch query={q} onPick={async (o) => {
-            const f = await saveFood.mutateAsync({ ...o, brand: o.brand, category: 'Custom', source: 'usda' })
-            quickLog(f)
-          }} />}
+          {tab === 'online' && online(q)}
         </div>
       ) : (
-        <>
-          <div className="flex gap-1 overflow-x-auto border-b border-slate-800">
-            {TABS.map((t) => (
-              <button key={t.id} onClick={() => setTab(t.id)} className={`shrink-0 border-b-2 px-3 py-2 text-sm font-medium ${tab === t.id ? 'border-emerald-400 text-white' : 'border-transparent text-slate-400'}`}>{t.label}</button>
-            ))}
-          </div>
-
+        <div key={tab} className="animate-from-right space-y-3">
           {tab === 'quick' && (
-            <div className="space-y-3">
-              {grid(quick, 'Your pinned, favorite, recent and custom foods show up here. Tap ⋯ on any food to pin or favorite it.')}
-              <Button variant="ghost" className="w-full" onClick={() => setEditor({ food: null })}>+ New custom food</Button>
-            </div>
+            <>
+              {grid(quick, 'Your pinned, favorite, recent and custom foods show up here. Open any food to pin or favorite it.')}
+              <Button variant="ghost" className="w-full" onClick={() => setEditor({ food: null })}><Plus size={18} />New custom food</Button>
+            </>
           )}
+          {tab === 'favorites' && grid(favorites, 'No favorites yet. Open a food and tap Favorite.')}
+          {tab === 'recent' && grid(recents, 'Foods you log will show up here.')}
 
           {tab === 'presets' && (
             <div className="space-y-2">
+              {presets.isLoading && <Skeleton />}
               {(presets.data ?? []).map((p) => {
                 const items = p.meal_preset_items.map((i) => ({ food: byId.get(i.food_id), servings: i.servings })).filter((i): i is { food: Food; servings: number } => Boolean(i.food))
                 const kcal = items.reduce((s, i) => s + i.food.calories * i.servings, 0)
                 const prot = items.reduce((s, i) => s + i.food.protein * i.servings, 0)
                 return (
                   <button key={p.id} onClick={() => log(items.map((i) => ({ food: i.food, servings: i.servings, meal })), p.name)}
-                    className="w-full rounded-2xl border border-slate-800 bg-slate-900 p-4 text-left active:border-emerald-500">
-                    <div className="flex justify-between"><span className="font-semibold">{p.name}</span><span className="tabular-nums text-slate-300">{fmt(kcal)} kcal · {fmt(prot, 'protein')}g P</span></div>
-                    <div className="mt-1 truncate text-xs text-slate-400">{items.map((i) => `${i.servings !== 1 ? i.servings + '× ' : ''}${i.food.name}`).join(', ')}</div>
+                    className="card press flex w-full items-center gap-3 p-3.5 text-left">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold">{p.name}</div>
+                      <div className="truncate text-xs text-slate-400">{items.map((i) => `${i.servings !== 1 ? i.servings + '× ' : ''}${i.food.name}`).join(', ')}</div>
+                      <div className="mt-1 text-sm tabular-nums text-slate-300"><b className="text-white">{fmt(kcal)}</b> kcal, {fmt(prot, 'protein')}g protein</div>
+                    </div>
+                    <span className="flex h-12 w-14 shrink-0 items-center justify-center rounded-control bg-hit/15 text-hit"><Plus /></span>
                   </button>
                 )
               })}
-              {!presets.data?.length && <p className="py-8 text-center text-sm text-slate-400">No saved meals yet. On the Today screen, log a meal and tap "Save meal".</p>}
+              {!presets.isLoading && !presets.data?.length && <p className="rounded-card border border-dashed border-line px-6 py-8 text-center text-sm text-slate-400">No saved meals yet. On the Today screen, log a meal and tap "Save meal".</p>}
             </div>
           )}
 
           {tab === 'dining' && (
             <div className="space-y-3">
-              <div className="rounded-2xl bg-slate-900 p-4 text-sm text-slate-300">
-                <p>Check today's menu, then tap items you've saved below. Add new items once with the macros from the menu's nutrition info and they'll be here next time.</p>
+              <div className="card p-4 text-sm text-slate-300">
+                <p>Check today's menu, then add items you've saved below. Add new items once with the macros from the menu's nutrition info and they'll be here next time.</p>
                 <div className="mt-3 flex gap-2">
-                  <a href={PSU_MENU_URL} target="_blank" rel="noreferrer" className="flex-1 rounded-xl bg-slate-800 px-3 py-2.5 text-center font-medium">Open today's menu ↗</a>
-                  <Button className="flex-1 py-2.5" onClick={() => setEditor({ food: null, dining: true })}>+ Dining item</Button>
+                  <a href={PSU_MENU_URL} target="_blank" rel="noreferrer" className="press flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control border border-line bg-raised px-3 font-medium">Today's menu<ExternalLink size={15} /></a>
+                  <Button className="flex-1 py-2.5" onClick={() => setEditor({ food: null, dining: true })}><Plus size={16} />Dining item</Button>
                 </div>
               </div>
               {grid(visible.filter((f) => f.source === 'dining' || f.category === 'Dining Hall'), 'No dining hall items saved yet.')}
@@ -169,10 +192,10 @@ export function AddFood({ date, today, meal, setMeal, onDone }: { date: string; 
           {tab === 'online' && (
             <p className="py-6 text-center text-sm text-slate-400">Type in the search box above, then tap "Search USDA".</p>
           )}
-        </>
+        </div>
       )}
 
-      <FoodSheet food={sheetFood} pref={sheetFood ? prefMap.get(sheetFood.id) : undefined} meal={meal}
+      <FoodSheet food={sheetFood} pref={sheetFood ? prefMap.get(sheetFood.id) : undefined} meal={meal} usual={sheetFood ? usual(sheetFood.id) : 1}
         onClose={() => setSheetFood(null)}
         onLog={(f, m, s) => log([{ food: f, meal: m, servings: s }], f.name)}
         onEdit={(f) => setEditor({ food: f })} />
@@ -190,7 +213,7 @@ function AllFoods({ foods, grid }: { foods: Food[]; grid: (l: Food[], e: string)
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1.5">
         {cats.map((c) => (
-          <button key={c} onClick={() => setCat(c)} className={`rounded-full px-3 py-1 text-xs ${active === c ? 'bg-slate-100 text-slate-900' : 'bg-slate-900 text-slate-300'}`}>{c}</button>
+          <button key={c} onClick={() => setCat(c)} className={`press min-h-10 rounded-full px-3 text-xs ${active === c ? 'bg-slate-100 text-slate-900' : 'bg-slate-900 text-slate-300'}`}>{c}</button>
         ))}
       </div>
       {grid(foods.filter((f) => f.category === active), 'Nothing here.')}
@@ -198,7 +221,7 @@ function AllFoods({ foods, grid }: { foods: Food[]; grid: (l: Food[], e: string)
   )
 }
 
-function OnlineSearch({ query, onPick }: { query: string; onPick: (f: OnlineFood) => void }) {
+function OnlineSearch({ query, onAdd, onOpen }: { query: string; onAdd: (f: OnlineFood) => void; onOpen: (f: OnlineFood) => void }) {
   const [state, setState] = useState<{ q: string; loading: boolean; results: OnlineFood[]; error?: string }>({ q: '', loading: false, results: [] })
   useEffect(() => {
     const term = query.trim()
@@ -212,23 +235,21 @@ function OnlineSearch({ query, onPick }: { query: string; onPick: (f: OnlineFood
     }, 400)
     return () => { cancelled = true; window.clearTimeout(t) }
   }, [query])
-  if (state.loading) return <p className="text-center text-sm text-slate-400">Searching USDA…</p>
+  if (state.loading) return <Skeleton rows={5} className="h-14" />
   if (state.error) return <p className="text-center text-sm text-rose-300">Search failed: {state.error}. Is the food-search function deployed?</p>
   return (
-    <div className="space-y-1.5">
+    <div className="card divide-y divide-line overflow-hidden empty:hidden">
       {state.results.map((r) => (
-        <button key={r.external_id} onClick={() => onPick(r)} className="flex w-full items-center justify-between rounded-xl bg-slate-900 px-3 py-2.5 text-left active:bg-slate-800">
-          <div className="min-w-0 pr-2">
+        <div key={r.external_id} className="flex items-center">
+          <button onClick={() => onOpen(r)} className="press min-w-0 flex-1 px-3 py-2 text-left">
             <div className="truncate text-sm font-medium">{r.name}</div>
-            <div className="text-xs text-slate-400">{r.brand ? `${r.brand} · ` : ''}{r.serving_size} {r.serving_unit}</div>
-          </div>
-          <div className="shrink-0 text-right text-xs tabular-nums text-slate-300">
-            <div className="text-sm font-semibold">{fmt(r.calories)} kcal</div>
-            {fmt(r.protein, 'protein')}P {fmt(r.carbs, 'carbs')}C {fmt(r.fat, 'fat')}F
-          </div>
-        </button>
+            <div className="truncate text-xs text-slate-400">{r.serving_size} {r.serving_unit}{r.brand ? `, ${r.brand}` : ''}</div>
+            <div className="flex gap-2 text-xs text-slate-400"><b className="tabular-nums text-white">{fmt(r.calories)} kcal</b><Macros {...r} /></div>
+          </button>
+          <button onClick={() => onAdd(r)} aria-label={`Add ${r.name}`} className="press mr-1.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-hit/15 text-hit"><Plus /></button>
+        </div>
       ))}
-      {state.q && !state.results.length && <p className="text-center text-sm text-slate-400">No USDA results.</p>}
+      {state.q && !state.results.length && <p className="p-4 text-center text-sm text-slate-400">No USDA results.</p>}
     </div>
   )
 }
