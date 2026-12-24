@@ -133,7 +133,7 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
   return (
     <div className="space-y-3">
       {/* Search, meal and filters stay put while the list scrolls. */}
-      <div className="sticky top-0 z-20 -mx-4 space-y-2 border-b border-line bg-ink/95 px-4 pb-2 pt-[max(env(safe-area-inset-top),0.5rem)] backdrop-blur">
+      <div className="sticky top-0 z-20 -mx-4 space-y-2 bg-ink px-4 pb-2 pt-[max(env(safe-area-inset-top),0.5rem)]">
         <header className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold">Add food</h1>

@@ -10,6 +10,7 @@ interface Theme {
   surface: string  // cards and nav
   cardTop: string  // top of the card gradient
   raised: string   // inputs and secondary buttons
+  over?: string    // color of a bar past its goal
   bars: [calories: string, protein: string, carbs: string, fat: string]
 }
 
@@ -19,6 +20,8 @@ const light = (id: string, label: string, accent: string, ink: string, raised: s
   ({ id, label, light: true, accent, ink, surface: '#ffffff', cardTop: '#ffffff', raised, bars })
 
 export const THEMES: Theme[] = [
+  // The default: the app icon's navy, green, blue and pink.
+  { ...dark('original', 'Original', '#34d399', '#0f172a', '#172033', '#1b2539', '#1e293b', ['#38bdf8', '#38bdf8', '#38bdf8', '#38bdf8']), over: '#fb7185' },
   dark('emerald', 'Emerald', '#34d399', '#070b12', '#101724', '#131b2a', '#19212f'),
   dark('ocean', 'Ocean', '#38bdf8', '#051019', '#0b1a28', '#0f2133', '#142739', ['#818cf8', '#38bdf8', '#fcd34d', '#2dd4bf']),
   dark('violet', 'Violet', '#a78bfa', '#0c0915', '#171226', '#1c1630', '#231c37', ['#818cf8', '#c084fc', '#f9a8d4', '#67e8f9']),
@@ -45,7 +48,8 @@ export const THEMES: Theme[] = [
 ]
 
 export type ThemeId = string
-const KEY = 'macros-theme'
+const KEY = 'macros-theme-choice'
+const DEFAULT = 'original'
 
 /** Blends two hex colors; `amount` is how much of `b`. */
 function mix(a: string, b: string, amount: number) {
@@ -76,23 +80,25 @@ export function themeVars(t: Theme): Record<string, string> {
     '--color-line': mix(tinted[t.light ? 600 : 400], t.accent, 0.35) + (t.light ? '45' : '2b'),
     '--color-calories': calories, '--color-protein': protein, '--color-carbs': carbs, '--color-fat': fat,
     '--color-hit': t.light ? '#047857' : '#34d399',
-    '--color-over': t.light ? '#dc2626' : '#f87171',
+    '--color-over': t.over ?? (t.light ? '#dc2626' : '#f87171'),
     '--color-rose-200': t.light ? '#9f1239' : '#fecdd3',
     '--color-rose-300': t.light ? '#be123c' : '#fda4af',
     '--color-white': text.white,
     ...Object.fromEntries(([100, 200, 300, 400, 500, 600, 800, 900, 950] as const).map((n) => [`--color-slate-${n}`, text[n]])),
     '--card-shadow': t.light ? '0 6px 20px -14px rgb(15 23 42 / 0.35)' : '0 8px 24px -16px rgb(0 0 0 / 0.8)',
-    // iPhone draws the clock in white over installed apps, so light themes keep a dark strip behind it.
-    '--status-bar': t.light ? `color-mix(in srgb, ${t.accent}, black 25%)` : 'transparent',
+    // Solid strip behind the clock, so nothing shows through it. iPhone draws the clock in white, so light themes use a dark one.
+    '--status-bar': t.light ? `color-mix(in srgb, ${t.accent}, black 25%)` : t.ink,
   }
 }
 
 export function getTheme(): ThemeId {
   try {
-    const saved = localStorage.getItem(KEY)
+    // Older versions saved "emerald" on every launch, so that value alone doesn't mean you picked it.
+    const old = localStorage.getItem('macros-theme')
+    const saved = localStorage.getItem(KEY) ?? (old === 'emerald' ? null : old)
     if (THEMES.some((t) => t.id === saved)) return saved as ThemeId
   } catch { /* storage unavailable */ }
-  return 'emerald'
+  return DEFAULT
 }
 
 export function applyTheme(id: ThemeId) {
@@ -102,12 +108,12 @@ export function applyTheme(id: ThemeId) {
   root.style.colorScheme = t.light ? 'light' : 'dark'
   root.dataset.theme = t.id
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.ink)
-  try { localStorage.setItem(KEY, t.id) } catch { /* storage unavailable */ }
 }
 
 /** Cross-fades to the new theme where the browser supports it. */
 export function switchTheme(id: ThemeId, onApplied: () => void) {
   const run = () => { applyTheme(id); onApplied() }
+  try { localStorage.setItem(KEY, id) } catch { /* storage unavailable */ }
   const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
   if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) run()
   else doc.startViewTransition(run)
