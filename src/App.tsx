@@ -7,7 +7,7 @@ import { Login } from './components/Login'
 import { configured, supabase } from './lib/supabase'
 import { defaultMealForNow, useToday } from './lib/dates'
 import { useRealtimeSync } from './lib/realtime'
-import { haptic } from './lib/ui-hooks'
+import { haptic, useSwipe } from './lib/ui-hooks'
 import type { Meal } from './lib/types'
 import { Today } from './pages/Today'
 import { AddFood } from './pages/AddFood'
@@ -62,11 +62,15 @@ function Shell({ userId, email }: { userId: string; email?: string }) {
     window.scrollTo(0, 0)
   }
   const current = NAV.findIndex((n) => n.id === tab)
+  const swipe = useSwipe((step) => {
+    const next = NAV[current + step]
+    if (next) { haptic(); go(next.id) }
+  })
   const addProps = { date, today, meal, setMeal, onDone: () => go('today') }
 
   return (
     <div className="mx-auto max-w-2xl overflow-x-clip lg:max-w-5xl">
-      <main className="px-4 pb-36">
+      <main className="min-h-dvh px-4 pb-36" {...swipe}>
         <div key={tab} className={slide}>
           <div className={tab === 'add' || tab === 'meals' ? '' : 'pt-safe'}>
             {tab === 'today' && <Today date={date} today={today} setDate={pickDate} onAdd={(m) => { setMeal(m); go('add') }} />}

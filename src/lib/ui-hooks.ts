@@ -28,3 +28,27 @@ export function useTween(target: number, ms = 220) {
   }, [target, ms])
   return value
 }
+
+/** Sideways swipe: -1 for swiping right (previous page), 1 for swiping left (next page). */
+export function useSwipe(onSwipe: (step: 1 | -1) => void) {
+  const start = useRef<{ x: number; y: number; at: number } | null>(null)
+  return {
+    onTouchStart: (e: React.TouchEvent) => {
+      const t = e.touches[0]
+      // Leave panels, sliders, sideways-scrolling rows and the screen edges alone.
+      const busy = (e.target as Element).closest('[role=dialog], input[type=range], .no-scrollbar')
+      start.current = e.touches.length === 1 && !busy && t.clientX > 20 && t.clientX < window.innerWidth - 20
+        ? { x: t.clientX, y: t.clientY, at: e.timeStamp } : null
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const s = start.current
+      start.current = null
+      if (!s) return
+      const dx = e.changedTouches[0].clientX - s.x
+      const dy = e.changedTouches[0].clientY - s.y
+      // A clear, quick, mostly-flat movement, so scrolling up and down never flips pages.
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy) && e.timeStamp - s.at < 600) onSwipe(dx < 0 ? 1 : -1)
+    },
+    onTouchCancel: () => { start.current = null },
+  }
+}

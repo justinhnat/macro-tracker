@@ -39,7 +39,9 @@
 /* Themes override these variables; see lib/theme.ts. */
 input::placeholder { color: var(--color-slate-500); opacity: 1; }
 html, body, #root { min-height: 100%; }
-body { background: var(--color-ink); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+body { background: var(--color-ink); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+/* Also stops a sideways swipe from going back in the browser. */
+html { overscroll-behavior-x: none; }
 .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.75rem); }
 /* A little below the clock: the iPhone shades the very top of the screen. */
 .pt-safe { padding-top: calc(env(safe-area-inset-top) + 0.875rem); }

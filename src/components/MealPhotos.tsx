@@ -4,10 +4,10 @@ import { useAddPhoto, useDeletePhoto, useMealPhotos } from '../lib/photos'
 import { MEALS, type Meal } from '../lib/types'
 import { Button, Sheet } from './ui'
 
-/** Opens the camera or photo library and attaches the picture to a meal. */
-export function PhotoButton({ date, meal, className, onResult }: { date: string; meal: Meal; className: string; onResult: (message: string) => void }) {
+/** Opens the camera or photo library and attaches the picture to a meal, or to one food in it. */
+export function PhotoButton({ date, meal, entry, className, onResult }: { date: string; meal: Meal; entry?: { id: string; name: string }; className: string; onResult: (message: string) => void }) {
   const add = useAddPhoto()
-  const label = MEALS.find((m) => m.id === meal)!.label
+  const label = entry?.name ?? MEALS.find((m) => m.id === meal)!.label
   return (
     <label className={`press flex cursor-pointer items-center justify-center ${className}`}>
       {add.isPending ? <LoaderCircle size={20} className="animate-spin" /> : <Camera size={20} />}
@@ -15,19 +15,23 @@ export function PhotoButton({ date, meal, className, onResult }: { date: string;
         onChange={(e) => {
           const file = e.target.files?.[0]
           e.target.value = '' // lets you pick the same photo again
-          if (file) add.mutateAsync({ date, meal, file }).then(() => onResult(`Photo added to ${label}`), (err: Error) => onResult(err.message))
+          if (file) add.mutateAsync({ date, meal, entryId: entry?.id, file }).then(() => onResult(`Photo added to ${label}`), (err: Error) => onResult(err.message))
         }} />
     </label>
   )
 }
 
-export function PhotoStrip({ date, meal }: { date: string; meal: Meal }) {
+/**
+ * With `entry`, shows that food's photos. Otherwise shows the meal's own photos, plus any
+ * whose food is no longer logged (`entryIds` lists the foods that are), so none get lost.
+ */
+export function PhotoStrip({ date, meal, entry, entryIds = [] }: { date: string; meal: Meal; entry?: { id: string; name: string }; entryIds?: string[] }) {
   const photos = useMealPhotos(date)
   const del = useDeletePhoto()
   const [open, setOpen] = useState<string | null>(null)
-  const list = (photos.data ?? []).filter((p) => p.meal === meal)
+  const list = (photos.data ?? []).filter((p) => entry ? p.entryId === entry.id : p.meal === meal && !(p.entryId && entryIds.includes(p.entryId)))
   const shown = list.find((p) => p.path === open)
-  const label = MEALS.find((m) => m.id === meal)!.label
+  const label = entry?.name ?? MEALS.find((m) => m.id === meal)!.label
   if (!list.length) return null
   return (
     <>

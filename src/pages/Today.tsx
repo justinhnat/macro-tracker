@@ -139,13 +139,14 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
                   <PhotoButton date={date} meal={id} onResult={showNotice} className="h-12 w-11 shrink-0 rounded-control text-slate-400" />
                   <button aria-label={`Add to ${label}`} onClick={() => onAdd(id)} className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><Plus size={22} strokeWidth={2.5} /></button>
                 </div>
-                <PhotoStrip date={date} meal={id} />
+                <PhotoStrip date={date} meal={id} entryIds={list.map((e) => e.id)} />
                 <Collapse open={open}>
                   <ul className="border-t border-line">
                     {items.map((e) => {
                       const m = entryMacros(e)
                       return (
-                        <li key={e.id} className="flex items-center border-b border-line/60">
+                        <li key={e.id} className="border-b border-line/60">
+                          <div className="flex items-center">
                           <button onClick={() => setEditing(e)} className="press flex min-h-14 min-w-0 flex-1 items-center justify-between gap-2 py-2 pl-3.5 text-left">
                             <span className="min-w-0">
                               <span className="block truncate text-sm font-medium">{e.name}</span>
@@ -154,7 +155,10 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
                             </span>
                             <span className="shrink-0 text-xs tabular-nums text-slate-500">{fmt(m.calories)} kcal</span>
                           </button>
+                          <PhotoButton date={date} meal={id} entry={e} onResult={showNotice} className="h-12 w-11 shrink-0 text-slate-500" />
                           <button aria-label={`Remove ${e.name}`} onClick={() => remove(e)} className="press flex h-12 w-12 shrink-0 items-center justify-center text-slate-500"><Trash2 size={17} /></button>
+                          </div>
+                          <PhotoStrip date={date} meal={id} entry={e} />
                         </li>
                       )
                     })}
