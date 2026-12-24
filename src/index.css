@@ -3,7 +3,7 @@
 /* Design tokens. Change colors, radii and timing here. */
 @theme {
   --color-ink: #0f172a;
-  --color-surface: #172033;
+  --color-surface: #131c31;
   --color-raised: #1e293b;
   --color-line: rgb(148 163 184 / 0.14);
   --color-calories: #60a5fa;
@@ -14,7 +14,7 @@
   --color-accent: #34d399;
   --color-accent-hi: color-mix(in srgb, var(--color-accent), white 20%);
   --color-accent-lo: color-mix(in srgb, var(--color-accent), black 55%);
-  --color-card-top: #131b2a;
+  --color-card-top: #131c31;
   --color-over: #f87171;
   --radius-card: 1.25rem;
   --radius-control: 0.875rem;

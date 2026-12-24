@@ -11,6 +11,7 @@ interface Theme {
   cardTop: string  // top of the card gradient
   raised: string   // inputs and secondary buttons
   over?: string    // color of a bar past its goal
+  track?: string   // empty part of the bars
   bars: [calories: string, protein: string, carbs: string, fat: string]
 }
 
@@ -21,7 +22,7 @@ const light = (id: string, label: string, accent: string, ink: string, raised: s
 
 export const THEMES: Theme[] = [
   // The default: the app icon's navy, green, blue and pink.
-  { ...dark('original', 'Original', '#34d399', '#0f172a', '#172033', '#1b2539', '#1e293b', ['#38bdf8', '#38bdf8', '#38bdf8', '#38bdf8']), over: '#fb7185' },
+  { ...dark('original', 'Original', '#34d399', '#0f172a', '#131c31', '#131c31', '#1e293b', ['#94a3b8', '#34d399', '#38bdf8', '#fb7185']), over: '#ef4444', track: '#1e293b' },
   dark('emerald', 'Emerald', '#34d399', '#070b12', '#101724', '#131b2a', '#19212f'),
   dark('ocean', 'Ocean', '#38bdf8', '#051019', '#0b1a28', '#0f2133', '#142739', ['#818cf8', '#38bdf8', '#fcd34d', '#2dd4bf']),
   dark('violet', 'Violet', '#a78bfa', '#0c0915', '#171226', '#1c1630', '#231c37', ['#818cf8', '#c084fc', '#f9a8d4', '#67e8f9']),
@@ -68,7 +69,7 @@ export function themeVars(t: Theme): Record<string, string> {
   const text = {
     ...tinted,
     white: strong,
-    800: mix(t.surface, t.light ? t.accent : mix('#ffffff', t.accent, 0.5), t.light ? 0.13 : 0.11), // empty part of the bars
+    800: t.track ?? mix(t.surface, t.light ? t.accent : mix('#ffffff', t.accent, 0.5), t.light ? 0.13 : 0.11), // empty part of the bars
     900: t.light ? mix('#ffffff', t.accent, 0.07) : mix(t.ink, t.accent, 0.08),
     950: t.light ? '#ffffff' : mix('#000000', t.ink, 0.6),
   } as Record<string, string>
