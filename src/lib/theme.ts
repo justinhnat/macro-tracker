@@ -62,8 +62,8 @@ export function themeVars(t: Theme): Record<string, string> {
   const [calories, protein, carbs, fat] = t.bars
   // Grays are tinted with the theme's accent. Text shades run the other way on light backgrounds.
   const grays = t.light
-    ? { 100: '#09090b', 200: '#111113', 300: '#1b1b1f', 400: '#2c2c32', 500: '#38383f', 600: '#7a7a83' }
-    : { 100: '#ffffff', 200: '#fafafa', 300: '#f0f0f2', 400: '#dadae0', 500: '#c6c6ce', 600: '#7c7c85' }
+    ? { 100: '#000000', 200: '#000000', 300: '#09090b', 400: '#141417', 500: '#1f1f23', 600: '#66666f' }
+    : { 100: '#ffffff', 200: '#ffffff', 300: '#ffffff', 400: '#f6f6f8', 500: '#eeeef1', 600: '#9a9aa3' }
   const tinted = Object.fromEntries(Object.entries(grays).map(([n, gray]) => [n, mix(gray, t.accent, 0.03)]))
   const strong = t.light ? '#09090b' : '#ffffff'
   const text = {
