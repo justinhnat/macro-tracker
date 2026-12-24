@@ -29,7 +29,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 
 export function Button({ variant = 'primary', className = '', ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' }) {
   const v = {
-    primary: 'bg-gradient-to-b from-emerald-400 to-emerald-500 text-slate-950',
+    primary: 'bg-gradient-to-b from-accent-hi to-accent text-slate-950',
     ghost: 'border border-line bg-raised text-slate-100',
     danger: 'bg-rose-500/15 text-rose-300',
   }[variant]
@@ -43,7 +43,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
   const i = Math.max(0, options.findIndex((o) => o.id === value))
   return (
     <div role="group" aria-label={label} className="relative flex rounded-control border border-line bg-surface p-1">
-      <span aria-hidden className="absolute inset-y-1 left-1 rounded-[0.65rem] bg-raised ring-1 ring-hit/40 transition-transform duration-200 ease-out-soft"
+      <span aria-hidden className="absolute inset-y-1 left-1 rounded-[0.65rem] bg-raised ring-1 ring-accent/40 transition-transform duration-200 ease-out-soft"
         style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${i * 100}%)` }} />
       {options.map((o) => (
         <button key={o.id} type="button" aria-pressed={o.id === value} onClick={() => onChange(o.id)}
@@ -81,7 +81,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   )
 }
 
-export const inputCls = 'w-full min-h-11 rounded-control border border-line bg-raised px-3 py-2.5 text-base text-slate-100 outline-none transition-colors focus:border-hit'
+export const inputCls = 'w-full min-h-11 rounded-control border border-line bg-raised px-3 py-2.5 text-base text-slate-100 outline-none transition-colors focus:border-accent'
 
 export const SERVING_PRESETS = [0.5, 1, 1.5, 2]
 
@@ -103,7 +103,7 @@ export function Stepper({ value, onChange, step = 0.25, min = 0.25 }: { value: n
       <div className="grid grid-cols-4 gap-2">
         {SERVING_PRESETS.map((q) => (
           <button key={q} type="button" onClick={() => onChange(q)}
-            className={`press min-h-11 rounded-control text-sm font-semibold ${value === q ? 'bg-hit text-slate-950' : 'bg-raised text-slate-300'}`}>{q}×</button>
+            className={`press min-h-11 rounded-control text-sm font-semibold ${value === q ? 'bg-accent text-slate-950' : 'bg-raised text-slate-300'}`}>{q}×</button>
         ))}
       </div>
     </div>
@@ -116,7 +116,7 @@ export function Toast({ message, action, onAction }: { message: string | null; a
     <div className="pointer-events-none fixed inset-x-0 bottom-28 z-40 flex justify-center px-4" role="status">
       <div key={message} className="pointer-events-auto flex min-h-12 max-w-full animate-rise items-center gap-3 rounded-2xl bg-slate-100 py-1.5 pl-4 pr-2 text-sm font-medium text-slate-900 shadow-xl">
         <span className="truncate">{message}</span>
-        {action && <button className="press min-h-10 shrink-0 rounded-xl px-3 font-bold text-emerald-700" onClick={onAction}>{action}</button>}
+        {action && <button className="press min-h-10 shrink-0 rounded-xl px-3 font-bold text-accent-lo" onClick={onAction}>{action}</button>}
       </div>
     </div>,
     document.body,

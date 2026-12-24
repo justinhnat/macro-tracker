@@ -88,13 +88,13 @@ export function History({ today, openDay }: { today: string; openDay: (d: string
             <div className={`mt-1 flex text-center text-[11px] text-slate-500 ${view === 'week' ? 'gap-2' : 'gap-px sm:gap-1'}`}>
               {days.map((d, i) => <span key={d} className="min-w-0 flex-1 overflow-visible whitespace-nowrap">{view === 'week' ? 'MTWTFSS'[i] : i % 7 === 0 ? i + 1 : ''}</span>)}
             </div>
-            <p className="mt-2 text-xs text-slate-500">White line: that day's target. Striped stub: not logged.</p>
+            <p className="mt-2 text-xs text-slate-500">Marked line: that day's target. Striped stub: not logged.</p>
           </div>
         )}
       </section>
 
       <div className="grid grid-cols-2 gap-2">
-        <Stat icon={<CalendarCheck size={18} className="text-hit" />} label="Days logged" n={logged} of={elapsed.length} />
+        <Stat icon={<CalendarCheck size={18} className="text-accent" />} label="Days logged" n={logged} of={elapsed.length} />
         <Stat icon={<Pill size={18} className="text-protein" />} label="Creatine" n={creatine} of={elapsed.length} />
       </div>
       <div className="space-y-0.5 px-1 text-xs tabular-nums text-slate-400">
@@ -137,7 +137,7 @@ function Calendar({ month, today, selected, onSelect, status }: {
           return (
             <button key={d} disabled={d > today} onClick={() => onSelect(d)}
               aria-label={`${long(d)}, ${s.logged ? (s.allHit ? 'logged, all targets hit' : 'logged') : 'not logged'}${s.creatine ? ', creatine taken' : ''}`}
-              className={`press relative flex h-11 items-center justify-center rounded-xl tabular-nums disabled:opacity-25 ${s.allHit ? 'bg-hit font-bold text-slate-950' : s.logged ? 'bg-hit/25 font-semibold text-white' : 'text-slate-500'} ${d === selected ? 'ring-2 ring-white' : d === today ? 'ring-1 ring-hit' : ''}`}>
+              className={`press relative flex h-11 items-center justify-center rounded-xl tabular-nums disabled:opacity-25 ${s.allHit ? 'bg-hit font-bold text-slate-950' : s.logged ? 'bg-accent/25 font-semibold text-white' : 'text-slate-500'} ${d === selected ? 'ring-2 ring-white' : d === today ? 'ring-1 ring-hit' : ''}`}>
               {Number(d.slice(8))}
               {s.creatine && <span className={`absolute bottom-1 h-1.5 w-1.5 rounded-full ${s.allHit ? 'bg-slate-950' : 'bg-protein'}`} />}
             </button>

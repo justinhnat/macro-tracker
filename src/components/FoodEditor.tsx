@@ -5,8 +5,8 @@ import { Button, Field, inputCls, Sheet } from './ui'
 
 const CATEGORIES = ['Custom', 'Dining Hall', 'Meat & Fish', 'Dairy & Eggs', 'Protein Products', 'Plant Protein', 'Grains & Starches', 'Fruit', 'Vegetables', 'Nuts & Seeds', 'Oils & Condiments', 'Meals', 'Snacks', 'Drinks']
 
-export function FoodEditor({ open, onClose, food, dining = false, onSaved }: {
-  open: boolean; onClose: () => void; food?: Food | null; dining?: boolean; onSaved?: (f: Food) => void
+export function FoodEditor({ open, onClose, food, dining = false, draft, onSaved }: {
+  open: boolean; onClose: () => void; food?: Food | null; dining?: boolean; draft?: FoodInput; onSaved?: (f: Food) => void
 }) {
   const isOwn = food?.user_id != null
   const [form, setForm] = useState<FoodInput>(() => ({
@@ -14,6 +14,7 @@ export function FoodEditor({ open, onClose, food, dining = false, onSaved }: {
     category: food?.category ?? (dining ? 'Dining Hall' : 'Custom'),
     serving_size: food?.serving_size ?? 1, serving_unit: food?.serving_unit ?? 'serving',
     calories: food?.calories ?? 0, protein: food?.protein ?? 0, carbs: food?.carbs ?? 0, fat: food?.fat ?? 0,
+    ...draft,
   }))
   const save = useSaveFood()
   const set = <K extends keyof FoodInput>(k: K, v: FoodInput[K]) => setForm((f) => ({ ...f, [k]: v }))
@@ -50,7 +51,7 @@ export function FoodEditor({ open, onClose, food, dining = false, onSaved }: {
           <Field label="Fat (g)">{numInput('fat')}</Field>
         </div>
         {estCals > 0 && Math.abs(estCals - (form.calories || 0)) > 25 && (
-          <button type="button" className="text-xs min-h-11 text-hit underline" onClick={() => set('calories', estCals)}>
+          <button type="button" className="text-xs min-h-11 text-accent underline" onClick={() => set('calories', estCals)}>
             Macros add up to about {estCals} kcal. Use that?
           </button>
         )}

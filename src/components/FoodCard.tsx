@@ -30,7 +30,7 @@ export function FoodCard({ food, favorite, pinned, usual = 1, onLog, onOpen }: {
       <div className="flex items-stretch gap-1 p-1.5">
         <button onClick={onOpen} className="press min-w-0 flex-1 rounded-control p-2 text-left">
           <div className="flex items-start gap-1.5">
-            {pinned && <Pin size={13} className="mt-1 shrink-0 fill-hit text-hit" aria-label="Pinned" />}
+            {pinned && <Pin size={13} className="mt-1 shrink-0 fill-accent text-accent" aria-label="Pinned" />}
             {favorite && <Star size={13} className="mt-1 shrink-0 fill-carbs text-carbs" aria-label="Favorite" />}
             <span className="line-clamp-2 font-semibold leading-snug">{food.name}</span>
           </div>
@@ -40,11 +40,11 @@ export function FoodCard({ food, favorite, pinned, usual = 1, onLog, onOpen }: {
           </div>
         </button>
         <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`Change amount of ${food.name}`}
-          className={`press my-1 min-w-12 shrink-0 rounded-control px-2 text-sm font-semibold tabular-nums ${open ? 'bg-hit/20 text-hit' : 'bg-raised text-slate-300'}`}>
+          className={`press my-1 min-w-12 shrink-0 rounded-control px-2 text-sm font-semibold tabular-nums ${open ? 'bg-accent/20 text-accent' : 'bg-raised text-slate-300'}`}>
           {servings}×
         </button>
         <button onClick={add} aria-label={`Add ${food.name}`}
-          className={`press my-1 flex w-14 shrink-0 items-center justify-center rounded-control ${done ? 'bg-hit text-slate-950' : 'bg-hit/15 text-hit'}`}>
+          className={`press my-1 flex w-14 shrink-0 items-center justify-center rounded-control ${done ? 'bg-accent text-slate-950' : 'bg-accent/15 text-accent'}`}>
           {done ? <Check size={24} strokeWidth={3} className="animate-pop" /> : <Plus size={24} strokeWidth={2.5} />}
         </button>
       </div>
@@ -54,7 +54,7 @@ export function FoodCard({ food, favorite, pinned, usual = 1, onLog, onOpen }: {
           <div className="grid grid-cols-4 gap-1.5">
             {SERVING_PRESETS.map((q) => (
               <button key={q} onClick={() => { setPicked(q); setOpen(false) }}
-                className={`press min-h-11 rounded-control text-sm font-semibold ${servings === q ? 'bg-hit text-slate-950' : 'bg-raised text-slate-300'}`}>{q}×</button>
+                className={`press min-h-11 rounded-control text-sm font-semibold ${servings === q ? 'bg-accent text-slate-950' : 'bg-raised text-slate-300'}`}>{q}×</button>
             ))}
           </div>
         </div>

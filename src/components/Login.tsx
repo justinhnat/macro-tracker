@@ -24,16 +24,16 @@ export function Login() {
     <div className="flex min-h-full items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl border border-line bg-hit/10 text-hit"><Drumstick size={40} /></div>
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl border border-line bg-accent/10 text-accent"><Drumstick size={40} /></div>
           <h1 className="mt-3 text-3xl font-bold">Macros</h1>
           <p className="mt-1 text-slate-400">Sign in to sync your phone and computer.</p>
         </div>
-        <Button variant="ghost" className="w-full !bg-none !bg-white !text-slate-900" onClick={google}>
+        <Button variant="ghost" className="w-full !bg-none !bg-[#fff] !text-[#0f172a]" onClick={google}>
           <span className="text-lg font-bold">G</span> Continue with Google
         </Button>
         <div className="flex items-center gap-3 text-xs text-slate-500"><div className="h-px flex-1 bg-slate-800" />or<div className="h-px flex-1 bg-slate-800" /></div>
         {sent ? (
-          <p className="rounded-xl bg-emerald-500/10 p-4 text-center text-emerald-200">Check {email} for your sign-in link. Open it on this device.</p>
+          <p className="rounded-xl bg-accent/10 p-4 text-center text-accent">Check {email} for your sign-in link. Open it on this device.</p>
         ) : (
           <form onSubmit={magicLink} className="space-y-3">
             <input type="email" required autoComplete="email" placeholder="you@example.com" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} />

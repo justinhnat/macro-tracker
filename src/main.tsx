@@ -5,6 +5,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
+import { applyTheme, getTheme } from './lib/theme'
 import './index.css'
 
 const queryClient = new QueryClient({
@@ -23,6 +24,7 @@ const queryClient = new QueryClient({
 // Keeps your last-seen data on the device so reopening the app is instant.
 const persister = createSyncStoragePersister({ storage: window.localStorage, key: 'macros-cache-v1' })
 
+applyTheme(getTheme())
 registerSW({ immediate: true })
 
 createRoot(document.getElementById('root')!).render(

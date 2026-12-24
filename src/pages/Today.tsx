@@ -67,14 +67,14 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
       <header className="flex items-center gap-2">
         <button className={arrow} onClick={() => setDate(addDays(date, -1))} aria-label="Previous day"><ChevronLeft /></button>
         <label className="press relative flex min-h-12 flex-1 cursor-pointer flex-col items-center justify-center">
-          <span className="flex items-center gap-2 text-xl font-bold"><CalendarDays size={18} className="text-hit" />{friendlyDate(date, today)}</span>
+          <span className="flex items-center gap-2 text-xl font-bold"><CalendarDays size={18} className="text-accent" />{friendlyDate(date, today)}</span>
           <input type="date" aria-label="Pick a date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)}
             onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* native picker opens on its own */ } }}
             className="absolute inset-0 w-full cursor-pointer opacity-0" />
         </label>
         <button className={arrow} onClick={() => setDate(addDays(date, 1))} aria-label="Next day"><ChevronRight /></button>
       </header>
-      {date !== today && <button onClick={() => setDate(today)} className="press mx-auto block min-h-11 px-4 text-sm font-semibold text-hit">Back to today</button>}
+      {date !== today && <button onClick={() => setDate(today)} className="press mx-auto block min-h-11 px-4 text-sm font-semibold text-accent">Back to today</button>}
 
       <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
         <div className="space-y-3 lg:sticky lg:top-4">
@@ -97,8 +97,8 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
               ]} />
             </div>
             <button role="checkbox" aria-checked={creatine} onClick={() => update({ creatine: !creatine })}
-              className={`press flex items-center gap-2 rounded-control border px-3 text-sm font-semibold ${creatine ? 'border-hit/50 bg-hit/15 text-hit' : 'border-line bg-surface text-slate-300'}`}>
-              <span className={`flex h-6 w-6 items-center justify-center rounded-lg border-2 ${creatine ? 'border-hit bg-hit text-slate-950' : 'border-slate-500'}`}>
+              className={`press flex items-center gap-2 rounded-control border px-3 text-sm font-semibold ${creatine ? 'border-accent/50 bg-accent/15 text-accent' : 'border-line bg-surface text-slate-300'}`}>
+              <span className={`flex h-6 w-6 items-center justify-center rounded-lg border-2 ${creatine ? 'border-accent bg-accent text-slate-950' : 'border-slate-500'}`}>
                 {creatine && <Check size={16} strokeWidth={3.5} className="animate-pop" />}
               </span>
               Creatine
@@ -117,7 +117,7 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
                 <div className="flex items-center gap-1 p-1.5">
                   <button disabled={!items.length} aria-expanded={open} onClick={() => setClosed((c) => ({ ...c, [id]: !c[id] }))}
                     className="press flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-control px-2 text-left">
-                    <Icon size={20} className={items.length ? 'text-hit' : 'text-slate-500'} />
+                    <Icon size={20} className={items.length ? 'text-accent' : 'text-slate-500'} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className={`font-semibold ${items.length ? '' : 'text-slate-400'}`}>{label}</span>
@@ -129,7 +129,7 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
                     </span>
                     {items.length > 0 && <ChevronDown size={18} className={`shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />}
                   </button>
-                  <button aria-label={`Add to ${label}`} onClick={() => onAdd(id)} className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-hit/15 text-hit"><Plus size={22} strokeWidth={2.5} /></button>
+                  <button aria-label={`Add to ${label}`} onClick={() => onAdd(id)} className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><Plus size={22} strokeWidth={2.5} /></button>
                 </div>
                 <Collapse open={open}>
                   <ul className="border-t border-line">

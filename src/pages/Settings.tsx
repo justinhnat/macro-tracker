@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, Dumbbell, LogOut, Moon, Plus, Trash2, X } from 'lucide-react'
+import { ThemePicker } from '../components/ThemePicker'
 import { FoodEditor } from '../components/FoodEditor'
 import { Button, Collapse, Field, inputCls, Skeleton } from '../components/ui'
 import { useArchiveFood, useDeletePreset, useFoods, useGoals, usePrefs, usePresets, useProfile, useSaveGoals, useSavePreset, useSaveProfile, useSetPref } from '../lib/api'
@@ -11,6 +12,7 @@ export function Settings({ email }: { email?: string }) {
     <div className="space-y-8">
       <h1 className="text-2xl font-bold">Settings</h1>
       <GoalsSection />
+      <ThemePicker />
       <PinnedSection />
       <PresetsSection />
       <MyFoodsSection />
@@ -55,7 +57,7 @@ function GoalsSection() {
         const fromMacros = Math.round(g.protein * 4 + g.carbs * 4 + g.fat * 9)
         return (
           <div key={t} className="card space-y-3 p-4">
-            <h3 className="flex items-center gap-2 text-sm font-semibold">{t === 'lifting' ? <><Dumbbell size={16} className="text-hit" />Lifting day</> : <><Moon size={16} className="text-hit" />Rest day</>}</h3>
+            <h3 className="flex items-center gap-2 text-sm font-semibold">{t === 'lifting' ? <><Dumbbell size={16} className="text-accent" />Lifting day</> : <><Moon size={16} className="text-accent" />Rest day</>}</h3>
             <div className="grid grid-cols-2 gap-3">
               {(['calories', 'protein', 'carbs', 'fat'] as const).map((k) => (
                 <Field key={k} label={k === 'calories' ? 'Calories' : `${k[0].toUpperCase() + k.slice(1)} (g)`}>
@@ -64,7 +66,7 @@ function GoalsSection() {
               ))}
             </div>
             {Math.abs(fromMacros - g.calories) > 50 && (
-              <button className="text-xs text-emerald-300 underline" onClick={() => set(t, 'calories', fromMacros)}>Macros add up to {fromMacros} kcal. Use that?</button>
+              <button className="text-xs text-accent underline" onClick={() => set(t, 'calories', fromMacros)}>Macros add up to {fromMacros} kcal. Use that?</button>
             )}
           </div>
         )
@@ -167,7 +169,7 @@ function MyFoodsSection() {
     <section className="space-y-2">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">My foods ({mine.length})</h2>
-        <button className="press flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-hit" onClick={() => setEditing(null)}><Plus size={16} />New</button>
+        <button className="press flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-accent" onClick={() => setEditing(null)}><Plus size={16} />New</button>
       </div>
       {mine.map((f) => (
         <div key={f.id} className="card flex items-center gap-2 px-3 py-2">

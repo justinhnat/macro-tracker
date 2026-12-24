@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ExternalLink, Plus, Search, X } from 'lucide-react'
+import { ExternalLink, Plus, ScanBarcode, Search, X } from 'lucide-react'
+import { BarcodeScanner } from '../components/BarcodeScanner'
 import { FoodCard } from '../components/FoodCard'
 import { FoodEditor } from '../components/FoodEditor'
 import { FoodSheet } from '../components/FoodSheet'
 import { Button, inputCls, Segmented, Skeleton, Toast } from '../components/ui'
 import { Macros } from '../components/MacroBar'
 import { haptic } from '../lib/ui-hooks'
-import { searchOnline, useAddEntries, useDeleteEntry, useFoods, usePrefs, usePresets, useRecent, useSaveFood, type OnlineFood } from '../lib/api'
+import { searchOnline, useAddEntries, useDeleteEntry, useFoods, usePrefs, usePresets, useRecent, useSaveFood, type FoodInput, type OnlineFood } from '../lib/api'
+import { barcodeId, lookupBarcode } from '../lib/barcode'
 import { friendlyDate } from '../lib/dates'
 import { fmt } from '../lib/macros'
 import { MEALS, type Food, type FoodPref, type LogEntry, type Meal } from '../lib/types'
@@ -35,7 +37,9 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
   const [tab, setTab] = useState<AddTab>(initialTab)
   const [q, setQ] = useState('')
   const [sheetFood, setSheetFood] = useState<Food | null>(null)
-  const [editor, setEditor] = useState<{ food?: Food | null; dining?: boolean } | null>(null)
+  const [editor, setEditor] = useState<{ food?: Food | null; dining?: boolean; draft?: FoodInput } | null>(null)
+  const [scan, setScan] = useState<{ busy: boolean; error?: string } | null>(null)
+  const scanId = useRef(0)
   const [toast, setToast] = useState<{ msg: string; undo?: LogEntry[] } | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
 
@@ -85,6 +89,28 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
     setToast(null)
   }
 
+  async function found(code: string) {
+    haptic()
+    const mine = all.find((f) => f.user_id && f.external_id === barcodeId(code))
+    if (mine) { setScan(null); setSheetFood(mine); return }
+    const id = ++scanId.current
+    setScan({ busy: true })
+    try {
+      const { food, complete } = await lookupBarcode(code)
+      if (id !== scanId.current) return // closed or rescanned in the meantime
+      const saved = complete ? await saveFood.mutateAsync(food) : null
+      if (id !== scanId.current) return
+      setScan(null)
+      if (saved) setSheetFood(saved)
+      else {
+        showToast(food.name ? 'Some nutrition is missing. Fill it in from the label.' : 'Not in the database. Add it from the label.')
+        setEditor({ draft: food })
+      }
+    } catch (e) {
+      if (id === scanId.current) setScan({ busy: false, error: (e as Error).message })
+    }
+  }
+
   const grid = (list: Food[], empty: string) =>
     foods.isLoading ? <Skeleton rows={5} className="h-[76px]" /> : list.length ? (
       <div className="grid items-start gap-2 md:grid-cols-2">
@@ -115,10 +141,13 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
           </div>
           <Button variant="ghost" className="py-2" onClick={onDone}>Done</Button>
         </header>
-        <div className="relative">
+        <div className="flex gap-2">
+        <div className="relative flex-1">
           <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
           <input type="search" placeholder="Search foods…" aria-label="Search foods" className={`${inputCls} px-10 [&::-webkit-search-cancel-button]:hidden`} value={q} onChange={(e) => setQ(e.target.value)} />
           {q && <button aria-label="Clear search" onClick={() => setQ('')} className="press absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-slate-400"><X size={18} /></button>}
+        </div>
+          <button aria-label="Scan barcode" onClick={() => setScan({ busy: false })} className="press flex h-11 w-12 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><ScanBarcode size={22} /></button>
         </div>
         <Segmented label="Meal" options={MEALS} value={meal} onChange={setMeal} />
         {!searched && (
@@ -166,7 +195,7 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
                       <div className="truncate text-xs text-slate-400">{items.map((i) => `${i.servings !== 1 ? i.servings + '× ' : ''}${i.food.name}`).join(', ')}</div>
                       <div className="mt-1 text-sm tabular-nums text-slate-300"><b className="text-white">{fmt(kcal)}</b> kcal, {fmt(prot, 'protein')}g protein</div>
                     </div>
-                    <span className="flex h-12 w-14 shrink-0 items-center justify-center rounded-control bg-hit/15 text-hit"><Plus /></span>
+                    <span className="flex h-12 w-14 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><Plus /></span>
                   </button>
                 )
               })}
@@ -199,7 +228,8 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
         onClose={() => setSheetFood(null)}
         onLog={(f, m, s) => log([{ food: f, meal: m, servings: s }], f.name)}
         onEdit={(f) => setEditor({ food: f })} />
-      {editor && <FoodEditor open food={editor.food} dining={editor.dining} onClose={() => setEditor(null)} />}
+      {editor && <FoodEditor open food={editor.food} dining={editor.dining} draft={editor.draft} onClose={() => setEditor(null)} onSaved={editor.draft ? setSheetFood : undefined} />}
+      {scan && <BarcodeScanner busy={scan.busy} error={scan.error} onCode={found} onClose={() => { scanId.current++; setScan(null) }} />}
       <Toast message={toast?.msg ?? null} action={toast?.undo ? 'Undo' : undefined} onAction={undo} />
     </div>
   )
@@ -246,7 +276,7 @@ function OnlineSearch({ query, onAdd, onOpen }: { query: string; onAdd: (f: Onli
             <div className="truncate text-xs text-slate-400">{r.serving_size} {r.serving_unit}{r.brand ? `, ${r.brand}` : ''}</div>
             <div className="flex gap-2 text-xs text-slate-400"><b className="tabular-nums text-white">{fmt(r.calories)} kcal</b><Macros {...r} /></div>
           </button>
-          <button onClick={() => onAdd(r)} aria-label={`Add ${r.name}`} className="press mr-1.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-hit/15 text-hit"><Plus /></button>
+          <button onClick={() => onAdd(r)} aria-label={`Add ${r.name}`} className="press mr-1.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><Plus /></button>
         </div>
       ))}
       {state.q && !state.results.length && <p className="p-4 text-center text-sm text-slate-400">No USDA results.</p>}

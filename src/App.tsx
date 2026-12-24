@@ -79,14 +79,14 @@ function Shell({ userId, email }: { userId: string; email?: string }) {
       </main>
       <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-safe">
         <div className="pointer-events-auto relative mx-auto grid max-w-md grid-cols-5 rounded-3xl border border-line bg-surface/95 px-1 shadow-2xl backdrop-blur">
-          <span aria-hidden className={`absolute left-1 top-1 h-[calc(100%-0.5rem)] rounded-2xl bg-hit/12 transition-[transform,opacity] duration-200 ease-out-soft ${tab === 'add' ? 'opacity-0' : ''}`}
+          <span aria-hidden className={`absolute left-1 top-1 h-[calc(100%-0.5rem)] rounded-2xl bg-accent/12 transition-[transform,opacity] duration-200 ease-out-soft ${tab === 'add' ? 'opacity-0' : ''}`}
             style={{ width: 'calc((100% - 0.5rem) / 5)', transform: `translateX(${current * 100}%)` }} />
           {NAV.map(({ id, label, icon: Icon }) => (
             <button key={id} aria-current={tab === id ? 'page' : undefined}
               onClick={() => { haptic(); if (id === 'add' || id === 'meals') setMeal(date === today ? defaultMealForNow() : meal); go(id) }}
-              className={`press relative flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${tab === id ? 'text-hit' : 'text-slate-400'}`}>
+              className={`press relative flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${tab === id ? 'text-accent' : 'text-slate-400'}`}>
               {id === 'add'
-                ? <span className={`-mt-8 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-emerald-300 to-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30 ring-4 ring-ink ${tab === 'add' ? 'scale-105' : ''}`}><Icon size={30} strokeWidth={2.75} /></span>
+                ? <span className={`-mt-8 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-accent-hi to-accent text-slate-950 shadow-lg shadow-accent/30 ring-4 ring-ink ${tab === 'add' ? 'scale-105' : ''}`}><Icon size={30} strokeWidth={2.75} /></span>
                 : <Icon size={22} />}
               {label}
             </button>

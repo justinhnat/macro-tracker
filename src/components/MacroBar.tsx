@@ -35,7 +35,7 @@ export function MacroBar({ k, value, goal, tolerancePct, compact = false, large 
   const track = (
     <div className={`relative w-full ${large ? 'h-5' : compact ? 'h-2.5' : 'h-3.5'}`} role="meter" aria-valuenow={Math.round(value * 10) / 10} aria-valuemin={0} aria-valuemax={goal} aria-valuetext={`${fmt(value, k)} of ${fmt(goal, k)} ${unit}, ${note}`} aria-label={MACRO_LABEL[k]}>
       <div className="absolute inset-0 overflow-hidden rounded-full bg-slate-800/80 shadow-inner">
-        <div className="absolute inset-y-0 bg-hit/20" style={{ left: pct(bandStart), width: `calc(${pct(bandEnd)} - ${pct(bandStart)})` }} />
+        <div className={`absolute inset-y-0 opacity-25 ${fill}`} style={{ left: pct(bandStart), width: `calc(${pct(bandEnd)} - ${pct(bandStart)})` }} />
         {/* overflow zone, past the goal range */}
         {k !== 'protein' && <div className="hatch absolute inset-y-0 right-0" style={{ left: pct(goal + tol) }} />}
         <div className={`absolute inset-y-0 left-0 rounded-full transition-[width,background-color] duration-250 ease-out-soft ${color}`} style={{ width: pct(value) }}>
