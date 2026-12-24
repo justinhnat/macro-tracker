@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Copy, Eye, EyeOff, Pencil, Pin, PinOff, Star, Trash2 } from 'lucide-react'
-import { useArchiveFood, useSetPref } from '../lib/api'
+import { useArchiveFood, useRecent, useSetPref } from '../lib/api'
+import { friendlyDate, useToday } from '../lib/dates'
 import { fmt, MACRO_KEYS, MACRO_LABEL } from '../lib/macros'
 import { MEALS, type Food, type FoodPref, type Meal } from '../lib/types'
 import { MACRO_STYLE } from './MacroBar'
+import { SubjectPhotoPanel } from './SubjectPhoto'
 import { Button, inputCls, Segmented, Sheet, Stepper } from './ui'
 
 export function FoodSheet({ food, pref, meal, usual = 1, onClose, onLog, onEdit }: {
@@ -16,8 +18,13 @@ export function FoodSheet({ food, pref, meal, usual = 1, onClose, onLog, onEdit 
   const [m, setM] = useState<Meal>(meal)
   const setPref = useSetPref()
   const archive = useArchiveFood()
+  const recent = useRecent()
+  const today = useToday()
   useEffect(() => { setServings(usual); setM(meal) }, [food?.id, meal, usual])
   if (!food) return null
+  // Rows are newest first.
+  const last = recent.data?.rows.find((r) => r.food_id === food.id)
+  const had = last && `You've had this before. Last: ${friendlyDate(last.log_date, today)}, ${MEALS.find((x) => x.id === last.meal)?.label.toLowerCase()}.`
   const p: FoodPref = pref ?? { food_id: food.id, favorite: false, pinned: false, sort_order: 0, hidden: false }
   const toggle = (k: 'favorite' | 'pinned' | 'hidden') =>
     setPref.mutate({ ...p, [k]: !p[k], sort_order: k === 'pinned' && !p.pinned ? Date.now() % 1_000_000_000 : p.sort_order })
@@ -27,6 +34,7 @@ export function FoodSheet({ food, pref, meal, usual = 1, onClose, onLog, onEdit 
   return (
     <Sheet open onClose={onClose} title={food.name}>
       <p className="-mt-3 mb-4 text-sm text-slate-400">{food.serving_size} {food.serving_unit} per serving{food.brand ? `, ${food.brand}` : ''}</p>
+      <SubjectPhotoPanel kind="foods" id={food.id} name={food.name} note={had} />
       <div className="mb-4 grid grid-cols-4 gap-2 text-center">
         {MACRO_KEYS.map((k) => (
           <div key={k} className="rounded-control bg-raised p-2">

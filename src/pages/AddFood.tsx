@@ -6,6 +6,8 @@ import { BarcodeScanner } from '../components/BarcodeScanner'
 import { FoodCard } from '../components/FoodCard'
 import { FoodEditor } from '../components/FoodEditor'
 import { FoodSheet } from '../components/FoodSheet'
+import { SubjectPhotoButton, Thumb } from '../components/SubjectPhoto'
+import { useSubjectPhotos } from '../lib/photos'
 import { Button, inputCls, Segmented, Skeleton, Toast } from '../components/ui'
 import { Macros } from '../components/MacroBar'
 import { haptic } from '../lib/ui-hooks'
@@ -33,6 +35,8 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
   const prefs = usePrefs()
   const recent = useRecent()
   const presets = usePresets()
+  const foodPhotos = useSubjectPhotos('foods')
+  const presetPhotos = useSubjectPhotos('presets')
   const add = useAddEntries()
   const del = useDeleteEntry()
   const saveFood = useSaveFood()
@@ -129,7 +133,7 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
     foods.isLoading ? <Skeleton rows={5} className="h-[76px]" /> : list.length ? (
       <div className="grid items-start gap-2 md:grid-cols-2">
         {list.map((f) => (
-          <FoodCard key={f.id} food={f} usual={usual(f.id)} favorite={prefMap.get(f.id)?.favorite} pinned={prefMap.get(f.id)?.pinned} onLog={(n) => quickLog(f, n)} onOpen={() => setSheetFood(f)} />
+          <FoodCard key={f.id} food={f} photo={foodPhotos.data?.[f.id]?.url} usual={usual(f.id)} favorite={prefMap.get(f.id)?.favorite} pinned={prefMap.get(f.id)?.pinned} onLog={(n) => quickLog(f, n)} onOpen={() => setSheetFood(f)} />
         ))}
       </div>
     ) : <p className="rounded-card border border-dashed border-line px-6 py-8 text-center text-sm text-slate-400">{empty}</p>
@@ -208,8 +212,10 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
                 const kcal = items.reduce((s, i) => s + i.food.calories * i.servings, 0)
                 const prot = items.reduce((s, i) => s + i.food.protein * i.servings, 0)
                 return (
-                  <button key={p.id} onClick={() => log(items.map((i) => ({ food: i.food, servings: i.servings, meal })), p.name)}
-                    className="card press flex w-full items-center gap-3 p-3.5 text-left">
+                  <div key={p.id} className="card flex items-center gap-1 pr-2">
+                  <button onClick={() => log(items.map((i) => ({ food: i.food, servings: i.servings, meal })), p.name)}
+                    className="press flex min-w-0 flex-1 items-center gap-3 p-3.5 text-left">
+                    <Thumb url={presetPhotos.data?.[p.id]?.url} name={p.name} />
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold">{p.name}</div>
                       <div className="truncate text-xs text-slate-400">{items.map((i) => `${i.servings !== 1 ? i.servings + '× ' : ''}${i.food.name}`).join(', ')}</div>
@@ -217,6 +223,8 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
                     </div>
                     <span className="flex h-12 w-14 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><Plus /></span>
                   </button>
+                  <SubjectPhotoButton kind="presets" id={p.id} name={p.name} onResult={showToast} className="h-12 w-10 shrink-0 rounded-control text-slate-400" />
+                  </div>
                 )
               })}
               {!presets.isLoading && !presets.data?.length && <p className="rounded-card border border-dashed border-line px-6 py-8 text-center text-sm text-slate-400">No saved meals yet. On the Today screen, log a meal and tap "Save meal".</p>}

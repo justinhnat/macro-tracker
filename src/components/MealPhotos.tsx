@@ -25,31 +25,34 @@ export function PhotoButton({ date, meal, entry, className, onResult }: { date: 
  * With `entry`, shows that food's photos. Otherwise shows the meal's own photos, plus any
  * whose food is no longer logged (`entryIds` lists the foods that are), so none get lost.
  */
-export function PhotoStrip({ date, meal, entry, entryIds = [] }: { date: string; meal: Meal; entry?: { id: string; name: string }; entryIds?: string[] }) {
+export function PhotoStrip({ date, meal, entryIds = [] }: { date: string; meal: Meal; entryIds?: string[] }) {
   const photos = useMealPhotos(date)
   const del = useDeletePhoto()
-  const [open, setOpen] = useState<string | null>(null)
-  const list = (photos.data ?? []).filter((p) => entry ? p.entryId === entry.id : p.meal === meal && !(p.entryId && entryIds.includes(p.entryId)))
-  const shown = list.find((p) => p.path === open)
-  const label = entry?.name ?? MEALS.find((m) => m.id === meal)!.label
+  const [open, setOpen] = useState(false)
+  // A photo taken on a food that was since removed stays with its meal.
+  const list = (photos.data ?? []).filter((p) => p.meal === meal && !(p.entryId && entryIds.includes(p.entryId)))
+  const label = MEALS.find((m) => m.id === meal)!.label
   if (!list.length) return null
   return (
     <>
-      <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 pb-3">
-        {list.map((p, i) => (
-          <button key={p.path} onClick={() => setOpen(p.path)} className="press shrink-0">
-            <img src={p.url} alt={`${label} photo ${i + 1}`} className="h-20 w-20 rounded-control border border-line object-cover" />
-          </button>
-        ))}
-      </div>
-      {shown && (
-        <Sheet open onClose={() => setOpen(null)} title={`${label} photo`}>
-          <img src={shown.url} alt={`${label} photo`} className="mb-3 max-h-[60dvh] w-full rounded-card object-contain" />
+      <button onClick={() => setOpen(true)} aria-label={`${label} photos`} className="press relative shrink-0">
+        <img src={list[list.length - 1].url} alt={`${label} photo`} className="h-11 w-11 rounded-control border border-line object-cover" />
+        {list.length > 1 && <span className="absolute -right-1 -top-1 rounded-full bg-accent px-1.5 text-xs font-bold text-slate-950">{list.length}</span>}
+      </button>
+      {open && (
+        <Sheet open onClose={() => setOpen(false)} title={`${label} photos`}>
           {del.error && <p className="mb-2 text-sm text-rose-300">{del.error.message}</p>}
-          <Button variant="danger" className="w-full" disabled={del.isPending}
-            onClick={() => { if (confirm('Delete this photo?')) del.mutate({ path: shown.path, date }, { onSuccess: () => setOpen(null) }) }}>
-            <Trash2 size={16} />Delete photo
-          </Button>
+          <div className="space-y-4">
+            {list.map((p, i) => (
+              <div key={p.path} className="space-y-2">
+                <img src={p.url} alt={`${label} photo ${i + 1}`} className="max-h-[60dvh] w-full rounded-card object-contain" />
+                <Button variant="danger" className="w-full" disabled={del.isPending}
+                  onClick={() => { if (confirm('Delete this photo?')) del.mutate({ path: p.path, date }, { onSuccess: () => { if (list.length === 1) setOpen(false) } }) }}>
+                  <Trash2 size={16} />Delete photo
+                </Button>
+              </div>
+            ))}
+          </div>
         </Sheet>
       )}
     </>

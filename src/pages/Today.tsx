@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Apple, BookmarkPlus, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Moon, Plus, Sandwich, Sunrise, Trash2, UtensilsCrossed } from 'lucide-react'
 import { PhotoButton, PhotoStrip } from '../components/MealPhotos'
+import { SubjectPhotoButton, SubjectPhotoPanel, Thumb } from '../components/SubjectPhoto'
+import { useMealPhotos, useSubjectPhotos } from '../lib/photos'
 import { MacroBar, Macros } from '../components/MacroBar'
 import { Button, Collapse, Segmented, Sheet, Skeleton, Stepper, Toast } from '../components/ui'
 import { useAddEntries, useDayLog, useDeleteEntry, useEntries, useFoods, useGoals, useProfile, useSavePreset, useSetDayLog, useUpdateEntry } from '../lib/api'
@@ -21,6 +23,10 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
   const del = useDeleteEntry()
   const add = useAddEntries()
   const foods = useFoods()
+  const foodPhotos = useSubjectPhotos('foods')
+  const mealPhotos = useMealPhotos(date)
+  // The food's own picture, or else one taken for this particular entry.
+  const pictureOf = (e: LogEntry) => (e.food_id ? foodPhotos.data?.[e.food_id]?.url : undefined) ?? mealPhotos.data?.find((p) => p.entryId === e.id)?.url
   const [editing, setEditing] = useState<LogEntry | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [removed, setRemoved] = useState<LogEntry | null>(null)
@@ -122,6 +128,7 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
             return (
               <section key={id} className="card overflow-hidden" aria-label={label}>
                 <div className="flex items-center gap-1 p-1.5">
+                  <PhotoStrip date={date} meal={id} entryIds={list.map((e) => e.id)} />
                   <button disabled={!items.length} aria-expanded={open} onClick={() => setClosed((c) => ({ ...c, [id]: !c[id] }))}
                     className="press flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-control px-2 text-left">
                     <Icon size={20} className={items.length ? 'text-accent' : 'text-slate-500'} />
@@ -139,7 +146,6 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
                   <PhotoButton date={date} meal={id} onResult={showNotice} className="h-12 w-11 shrink-0 rounded-control text-slate-400" />
                   <button aria-label={`Add to ${label}`} onClick={() => onAdd(id)} className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><Plus size={22} strokeWidth={2.5} /></button>
                 </div>
-                <PhotoStrip date={date} meal={id} entryIds={list.map((e) => e.id)} />
                 <Collapse open={open}>
                   <ul className="border-t border-line">
                     {items.map((e) => {
@@ -148,17 +154,19 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
                         <li key={e.id} className="border-b border-line/60">
                           <div className="flex items-center">
                           <button onClick={() => setEditing(e)} className="press flex min-h-14 min-w-0 flex-1 items-center justify-between gap-2 py-2 pl-3.5 text-left">
-                            <span className="min-w-0">
+                            <Thumb url={pictureOf(e)} name={e.name} />
+                            <span className="min-w-0 flex-1">
                               <span className="block truncate text-sm font-medium">{e.name}</span>
                               <span className="block text-xs text-slate-400">{e.servings !== 1 && `${e.servings} × `}{e.serving_size} {e.serving_unit}</span>
                               <span className="block text-xs text-slate-400"><Macros {...m} /></span>
                             </span>
                             <span className="shrink-0 text-xs tabular-nums text-slate-500">{fmt(m.calories)} kcal</span>
                           </button>
-                          <PhotoButton date={date} meal={id} entry={e} onResult={showNotice} className="h-12 w-11 shrink-0 text-slate-500" />
+                          {e.food_id
+                            ? <SubjectPhotoButton kind="foods" id={e.food_id} name={e.name} onResult={showNotice} className="h-12 w-11 shrink-0 text-slate-500" />
+                            : <PhotoButton date={date} meal={id} entry={e} onResult={showNotice} className="h-12 w-11 shrink-0 text-slate-500" />}
                           <button aria-label={`Remove ${e.name}`} onClick={() => remove(e)} className="press flex h-12 w-12 shrink-0 items-center justify-center text-slate-500"><Trash2 size={17} /></button>
                           </div>
-                          <PhotoStrip date={date} meal={id} entry={e} />
                         </li>
                       )
                     })}
@@ -173,13 +181,13 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
         </div>
       </div>
 
-      <EntrySheet entry={editing} onClose={() => setEditing(null)} onRemove={remove} />
+      <EntrySheet entry={editing} picture={editing ? pictureOf(editing) : undefined} onClose={() => setEditing(null)} onRemove={remove} />
       <Toast message={removed ? `Removed ${removed.name}` : notice} action={removed ? 'Undo' : undefined} onAction={undoRemove} />
     </div>
   )
 }
 
-function EntrySheet({ entry, onClose, onRemove }: { entry: LogEntry | null; onClose: () => void; onRemove: (e: LogEntry) => void }) {
+function EntrySheet({ entry, picture, onClose, onRemove }: { entry: LogEntry | null; picture?: string; onClose: () => void; onRemove: (e: LogEntry) => void }) {
   const update = useUpdateEntry()
   const [servings, setServings] = useState(entry?.servings ?? 1)
   const [meal, setMeal] = useState<Meal>(entry?.meal ?? 'snack')
@@ -190,6 +198,9 @@ function EntrySheet({ entry, onClose, onRemove }: { entry: LogEntry | null; onCl
   const close = () => { setLastId(null); onClose() }
   return (
     <Sheet open onClose={close} title={entry.name}>
+      {entry.food_id
+        ? <SubjectPhotoPanel kind="foods" id={entry.food_id} name={entry.name} fallback={picture} />
+        : picture && <img src={picture} alt={`${entry.name} picture`} className="mb-4 max-h-56 w-full rounded-card object-cover" />}
       <div className="mb-4 flex items-baseline gap-3 text-sm text-slate-400">
         <span className="text-3xl font-bold tabular-nums text-white">{fmt(m.calories)}<span className="ml-1 text-sm font-normal text-slate-400">kcal</span></span>
         <Macros {...m} />

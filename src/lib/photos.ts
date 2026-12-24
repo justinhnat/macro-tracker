@@ -75,3 +75,64 @@ export function useDeletePhoto() {
     onSuccess: (_d, v) => qc.invalidateQueries({ queryKey: ['photos', v.date] }),
   })
 }
+
+// A food's or saved meal's own picture: uid/foods/<foodId>_time.jpg or uid/presets/<presetId>_time.jpg.
+// It follows that food or meal to every day and screen.
+export type Subject = 'foods' | 'presets'
+export interface Photo { path: string; url: string }
+
+async function userFolder(kind: Subject) {
+  const { data } = await supabase.auth.getSession()
+  if (!data.session) throw new Error('Sign in again to use photos.')
+  return `${data.session.user.id}/${kind}`
+}
+
+export function useSubjectPhotos(kind: Subject) {
+  return useQuery({
+    queryKey: ['subject-photos', kind],
+    queryFn: async (): Promise<Record<string, Photo>> => {
+      const dir = await userFolder(kind)
+      const files = await supabase.storage.from(BUCKET).list(dir, { limit: 1000, sortBy: { column: 'name', order: 'asc' } })
+      if (files.error) throw new Error(files.error.message)
+      if (!files.data.length) return {}
+      const signed = await supabase.storage.from(BUCKET).createSignedUrls(files.data.map((f) => `${dir}/${f.name}`), 24 * 60 * 60)
+      if (signed.error) throw new Error(signed.error.message)
+      // Sorted by name, so for each id the newest picture wins.
+      return Object.fromEntries(signed.data.filter((s) => s.signedUrl).map((s) => [s.path!.split('/').pop()!.split('_')[0], { path: s.path!, url: s.signedUrl! }]))
+    },
+    staleTime: 30 * 60_000,
+  })
+}
+
+async function removeSubject(dir: string, id: string, keep?: string) {
+  const files = await supabase.storage.from(BUCKET).list(dir, { limit: 1000 })
+  if (files.error) throw new Error(files.error.message)
+  const old = files.data.map((f) => `${dir}/${f.name}`).filter((p) => p !== keep && p.startsWith(`${dir}/${id}_`))
+  if (!old.length) return
+  const { error } = await supabase.storage.from(BUCKET).remove(old)
+  if (error) throw new Error(error.message)
+}
+
+export function useSetSubjectPhoto(kind: Subject) {
+  const qc = useQueryClient()
+  return useMutation({
+    retry: 0,
+    mutationFn: async ({ id, file }: { id: string; file: File }) => {
+      const dir = await userFolder(kind)
+      const path = `${dir}/${id}_${Date.now()}.jpg`
+      const { error } = await supabase.storage.from(BUCKET).upload(path, await shrink(file), { contentType: 'image/jpeg' })
+      if (error) throw new Error(/bucket not found/i.test(error.message) ? 'Photos need a one-time setup in Supabase first.' : error.message)
+      // The new picture is saved, so failing to tidy up the old one is harmless.
+      await removeSubject(dir, id, path).catch(() => {})
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['subject-photos', kind] }),
+  })
+}
+
+export function useRemoveSubjectPhoto(kind: Subject) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => removeSubject(await userFolder(kind), id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['subject-photos', kind] }),
+  })
+}

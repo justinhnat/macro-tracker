@@ -3,10 +3,11 @@ import { Check, Pin, Plus, Star } from 'lucide-react'
 import { fmt } from '../lib/macros'
 import type { Food } from '../lib/types'
 import { Macros } from './MacroBar'
+import { Thumb } from './SubjectPhoto'
 import { Collapse, SERVING_PRESETS } from './ui'
 
-export function FoodCard({ food, favorite, pinned, usual = 1, onLog, onOpen }: {
-  food: Food; favorite?: boolean; pinned?: boolean; usual?: number
+export function FoodCard({ food, favorite, pinned, usual = 1, photo, onLog, onOpen }: {
+  food: Food; favorite?: boolean; pinned?: boolean; usual?: number; photo?: string
   onLog: (servings: number) => void
   onOpen: () => void
 }) {
@@ -28,7 +29,9 @@ export function FoodCard({ food, favorite, pinned, usual = 1, onLog, onOpen }: {
   return (
     <div className="card overflow-hidden">
       <div className="flex items-stretch gap-1 p-1.5">
-        <button onClick={onOpen} className="press min-w-0 flex-1 rounded-control p-2 text-left">
+        <button onClick={onOpen} className="press flex min-w-0 flex-1 items-center gap-2.5 rounded-control p-2 text-left">
+          <Thumb url={photo} name={food.name} />
+          <div className="min-w-0 flex-1">
           <div className="flex items-start gap-1.5">
             {pinned && <Pin size={13} className="mt-1 shrink-0 fill-accent text-accent" aria-label="Pinned" />}
             {favorite && <Star size={13} className="mt-1 shrink-0 fill-carbs text-carbs" aria-label="Favorite" />}
@@ -37,6 +40,7 @@ export function FoodCard({ food, favorite, pinned, usual = 1, onLog, onOpen }: {
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-xs text-slate-400">
             <Macros big protein={food.protein * servings} carbs={food.carbs * servings} fat={food.fat * servings} />
             <span className="tabular-nums text-slate-500">{fmt(food.calories * servings)} kcal</span>
+          </div>
           </div>
         </button>
         <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`Change amount of ${food.name}`}
