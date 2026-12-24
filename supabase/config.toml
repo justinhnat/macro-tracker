@@ -1,0 +1,5 @@
+# Minimal config so `supabase functions deploy` and `supabase db push` work from this folder.
+project_id = "macro-tracker"
+
+[functions.food-search]
+verify_jwt = true
