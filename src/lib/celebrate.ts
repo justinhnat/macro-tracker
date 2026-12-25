@@ -1,16 +1,10 @@
-import { goalStatus, MACRO_KEYS } from './macros'
-import type { Macros } from './types'
+import { goalStatus } from './macros'
 
-export type Celebration = 'protein' | 'all'
+export type Celebration = 'protein'
 
-/** Which goals are newly reached. "All" means every bar is in its green zone at once. */
-export function newlyReached(totals: Macros, goal: Macros, tolerancePct: number, seen: Celebration[]): Celebration[] {
-  const hit = (k: (typeof MACRO_KEYS)[number]) => goal[k] > 0 && goalStatus(k, totals[k], goal[k], tolerancePct) === 'hit'
-  const reached: Celebration[] = []
-  if (hit('protein') && !seen.includes('protein')) reached.push('protein')
-  if (MACRO_KEYS.every(hit) && !seen.includes('all')) reached.push('all')
-  return reached
-}
+/** True the first time protein is reached on a day. The other bars don't matter. */
+export const proteinNewlyReached = (protein: number, goal: number, tolerancePct: number, seen: Celebration[]) =>
+  goal > 0 && !seen.includes('protein') && goalStatus('protein', protein, goal, tolerancePct) === 'hit'
 
 const SEEN_KEY = 'macros-celebrated'
 const OFF_KEY = 'macros-celebrations'
