@@ -11,7 +11,7 @@ export function CelebrationSettings() {
       <button role="switch" aria-checked={on} onClick={() => { setCelebrations(!on); setOn(!on) }} className="press flex min-h-11 w-full items-center justify-between gap-3 text-left">
         <span>
           <span className="block font-semibold">Celebration animations</span>
-          <span className="block text-xs text-slate-400">Confetti and glow when you reach your protein goal.</span>
+          <span className="block text-xs text-slate-400">Protein goal confetti, plus streak messages and milestones.</span>
         </span>
         <span className={`flex h-7 w-12 shrink-0 rounded-full p-1 transition-colors ${on ? 'bg-accent' : 'bg-slate-600'}`}>
           <span className={`h-5 w-5 rounded-full bg-white transition-transform ${on ? 'translate-x-5' : ''}`} />

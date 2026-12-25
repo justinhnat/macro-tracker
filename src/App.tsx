@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Skeleton } from './components/ui'
 import { Login } from './components/Login'
 import { useGoalCelebration } from './components/Celebration'
+import { useStreakRewards } from './components/Streak'
 import { configured, supabase } from './lib/supabase'
 import { defaultMealForNow, useToday } from './lib/dates'
 import { useRealtimeSync } from './lib/realtime'
@@ -52,6 +53,7 @@ function Shell({ userId, email }: { userId: string; email?: string }) {
   const [meal, setMeal] = useState<Meal>(defaultMealForNow())
   useRealtimeSync(userId)
   const celebration = useGoalCelebration(today)
+  const streakReward = useStreakRewards(today)
 
   // At midnight, move to the new day if you were looking at "today". Nothing is deleted.
   useEffect(() => { if (followToday) setDate(today) }, [today, followToday])
@@ -73,6 +75,7 @@ function Shell({ userId, email }: { userId: string; email?: string }) {
   return (
     <div className="mx-auto max-w-2xl overflow-x-clip lg:max-w-5xl">
       {celebration.message}
+      {streakReward}
       <main className="min-h-dvh px-4 pb-36" {...swipe}>
         <div key={tab} className={slide}>
           <div className={tab === 'add' || tab === 'meals' ? '' : 'pt-safe'}>

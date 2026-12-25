@@ -58,6 +58,23 @@ export function useRecent() {
   })
 }
 
+/** Every date with something logged, for the streak. Filed under 'totals' so it refreshes when the log changes. */
+export function useLoggedDays() {
+  return useQuery({
+    queryKey: ['totals', 'logged-days'],
+    queryFn: async () => {
+      const days = new Set<string>()
+      for (let from = 0; ; from += 1000) {
+        const page = await must<{ log_date: string }[]>(supabase.from('log_entries').select('log_date').order('log_date', { ascending: false }).range(from, from + 999))
+        page.forEach((r) => days.add(r.log_date))
+        if (page.length < 1000) break
+      }
+      return [...days]
+    },
+    staleTime: 5 * 60_000,
+  })
+}
+
 export function useEntries(date: string) {
   return useQuery({
     queryKey: ['entries', date],
