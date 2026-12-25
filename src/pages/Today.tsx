@@ -43,6 +43,7 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
   // Easter egg: a perfect day keeps rainbow bars, on any date, and waves the first time you see it today.
   const perfect = rainbowOn() && !!goal && isPerfectDay(totals, goal, tol)
   const wave = usePerfectDay(perfect && date === today, today)
+  const [flex, setFlex] = useState(0) // Easter egg: the dumbbell does a rep
   const update = (patch: Partial<{ day_type: DayType; creatine: boolean }>) => {
     haptic()
     setDay.mutate({ log_date: date, day_type: dayType, creatine, ...patch })
@@ -111,8 +112,8 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
 
           <div className="flex gap-2">
             <div className="flex-1">
-              <Segmented label="Day type" value={dayType} onChange={(t) => update({ day_type: t })} options={[
-                { id: 'lifting', label: <><Dumbbell size={16} />Lifting</> },
+              <Segmented label="Day type" value={dayType} onChange={(t) => { if (t === 'lifting' && dayType !== 'lifting') setFlex((n) => n + 1); update({ day_type: t }) }} options={[
+                { id: 'lifting', label: <><Dumbbell key={flex} size={16} className={flex && dayType === 'lifting' ? 'lift-pop' : ''} />Lifting</> },
                 { id: 'rest', label: <><Moon size={16} />Rest</> },
               ]} />
             </div>

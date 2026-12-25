@@ -196,6 +196,8 @@ function EasterEggs() {
         <h2 className="font-semibold">Easter eggs</h2>
         <p className="text-sm text-slate-300"><b>Flame dance:</b> go to History and tap the streak flame 5 times fast.</p>
         <p className="text-sm text-slate-300"><b>Rainbow wave:</b> hit your protein, carbs and fat targets on the same day, then open Today. That day keeps its rainbow bars.</p>
+        <p className="text-sm text-slate-300"><b>Heavy lifting:</b> on Today, switch to Lifting and watch the dumbbell.</p>
+        <p className="text-sm text-slate-300"><b>Liquid bars:</b> on Today, press the filled part of a protein, carbs or fat bar and drag sideways. It's just for fun and changes nothing.</p>
         <button role="switch" aria-checked={rainbow} onClick={() => { setRainbow(!rainbow); setOn(!rainbow) }} className="press flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm font-semibold">
           Rainbow bars on perfect days
           <span className={`flex h-7 w-12 shrink-0 rounded-full p-1 transition-colors ${rainbow ? 'bg-accent' : 'bg-slate-600'}`}>

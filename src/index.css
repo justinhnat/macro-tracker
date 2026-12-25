@@ -102,3 +102,13 @@ body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-a
   100% { filter: hue-rotate(360deg); transform: translateY(0); }
 }
 .rainbow-fill { background-image: linear-gradient(90deg, #f87171, #fb923c, #facc15, #4ade80, #38bdf8, #a78bfa); }
+
+[data-sloshing] .liquid-rest { opacity: 0; }
+.lift-pop { animation: lift-pop 900ms var(--ease-out-soft); }
+@keyframes lift-pop {
+  0% { transform: scale(1) translateY(0) rotate(0); color: inherit; }
+  30% { transform: scale(2) translateY(-4px) rotate(-18deg); color: #fbbf24; }
+  50% { transform: scale(1.7) translateY(1px) rotate(12deg); color: #fb7185; }
+  70% { transform: scale(2) translateY(-4px) rotate(-8deg); color: var(--color-accent); }
+  100% { transform: scale(1) translateY(0) rotate(0); color: inherit; }
+}

@@ -36,7 +36,7 @@ export function useSwipe(onSwipe: (step: 1 | -1) => void) {
     onTouchStart: (e: React.TouchEvent) => {
       const t = e.touches[0]
       // Leave panels, sliders, sideways-scrolling rows and the screen edges alone.
-      const busy = (e.target as Element).closest('[role=dialog], input[type=range], .no-scrollbar')
+      const busy = (e.target as Element).closest('[role=dialog], input[type=range], .no-scrollbar, [data-no-swipe]')
       start.current = e.touches.length === 1 && !busy && t.clientX > 20 && t.clientX < window.innerWidth - 20
         ? { x: t.clientX, y: t.clientY, at: e.timeStamp } : null
     },
