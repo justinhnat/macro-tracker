@@ -14,7 +14,7 @@ export const MACRO_STYLE: Record<MacroKey, { fill: string; text: string; icon: t
  * is the goal, the shaded band is the tolerance zone that counts as a hit.
  * Fill: the macro's own color while under, green once hit, red when over.
  */
-export function MacroBar({ k, value, goal, tolerancePct, compact = false, large = false, glow = false, onReplay }: { k: MacroKey; value: number; goal: number; tolerancePct: number; compact?: boolean; large?: boolean; glow?: boolean; onReplay?: () => void }) {
+export function MacroBar({ k, value, goal, tolerancePct, compact = false, large = false, glow = false, rainbow = false, onReplay }: { k: MacroKey; value: number; goal: number; tolerancePct: number; compact?: boolean; large?: boolean; glow?: boolean; rainbow?: boolean; onReplay?: () => void }) {
   const status = goalStatus(k, value, goal, tolerancePct)
   const max = Math.max(goal * 1.3, value, 1)
   const at = (v: number) => Math.min(100, (v / max) * 100)
@@ -30,7 +30,7 @@ export function MacroBar({ k, value, goal, tolerancePct, compact = false, large 
     : `${fmt(-diff, k)} ${unit} left`
   const shown = useTween(value)
   const { fill, text, icon: Icon } = MACRO_STYLE[k]
-  const color = status === 'over' ? 'bg-over' : status === 'hit' ? 'bg-hit' : fill
+  const color = rainbow ? 'rainbow-fill' : status === 'over' ? 'bg-over' : status === 'hit' ? 'bg-hit' : fill
   const noteColor = status === 'over' ? 'text-over' : status === 'hit' ? 'text-hit' : 'text-slate-400'
   const track = (
     <div className={`relative w-full ${glow ? 'goal-glow ' : ''}${large ? 'h-5' : compact ? 'h-2.5' : 'h-3.5'}`} role="meter" aria-valuenow={Math.round(value * 10) / 10} aria-valuemin={0} aria-valuemax={goal} aria-valuetext={`${fmt(value, k)} of ${fmt(goal, k)} ${unit}, ${note}`} aria-label={MACRO_LABEL[k]}>

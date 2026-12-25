@@ -50,3 +50,7 @@ export function averages(days: DailyTotal[]): Macros & { days: number } {
 
 export const fmt = (n: number, key?: MacroKey) =>
   key === 'calories' || key === undefined ? Math.round(n).toLocaleString() : (Math.round(n * 10) / 10).toString()
+
+/** Protein, carbs and fat all on target. Calories don't count. */
+export const isPerfectDay = (totals: Record<'protein' | 'carbs' | 'fat', number>, goal: Record<'protein' | 'carbs' | 'fat', number>, tolerancePct: number) =>
+  (['protein', 'carbs', 'fat'] as const).every((k) => goal[k] > 0 && goalStatus(k, Number(totals[k]), goal[k], tolerancePct) === 'hit')

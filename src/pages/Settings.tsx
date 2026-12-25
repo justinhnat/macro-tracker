@@ -21,7 +21,7 @@ export function Settings({ email }: { email?: string }) {
       <section className="card space-y-2 p-4">
         <h2 className="font-semibold">Easter eggs</h2>
         <p className="text-sm text-slate-300"><b>Flame dance:</b> go to History and tap the streak flame 5 times fast.</p>
-        <p className="text-sm text-slate-300"><b>Rainbow wave:</b> hit your protein, carbs and fat targets on the same day, then open Today.</p>
+        <p className="text-sm text-slate-300"><b>Rainbow wave:</b> hit your protein, carbs and fat targets on the same day, then open Today. That day keeps its rainbow bars.</p>
       </section>
       <section className="space-y-2">
         <h2 className="font-semibold">Account</h2>

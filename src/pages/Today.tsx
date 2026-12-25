@@ -8,7 +8,7 @@ import { MacroBar, Macros } from '../components/MacroBar'
 import { Button, Collapse, Segmented, Sheet, Skeleton, Stepper, Toast } from '../components/ui'
 import { useAddEntries, useDayLog, useDeleteEntry, useEntries, useFoods, useGoals, useProfile, useSavePreset, useSetDayLog, useUpdateEntry } from '../lib/api'
 import { addDays, friendlyDate } from '../lib/dates'
-import { entryMacros, fmt, goalStatus, MACRO_KEYS, sumEntries } from '../lib/macros'
+import { entryMacros, fmt, isPerfectDay, sumEntries } from '../lib/macros'
 import { haptic } from '../lib/ui-hooks'
 import { MEALS, type DayType, type LogEntry, type Meal } from '../lib/types'
 
@@ -40,9 +40,9 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
   const tol = profile.data?.tolerance_pct ?? 5
   const list = useMemo(() => entries.data ?? [], [entries.data])
   const totals = useMemo(() => sumEntries(list), [list])
-  // Easter egg: protein, carbs and fat all on target makes the bars do a rainbow wave.
-  const perfect = date === today && !!goal && MACRO_KEYS.filter((k) => k !== 'calories').every((k) => goalStatus(k, totals[k], goal[k], tol) === 'hit')
-  const wave = usePerfectDay(perfect, today)
+  // Easter egg: a perfect day keeps rainbow bars, on any date, and waves the first time you see it today.
+  const perfect = !!goal && isPerfectDay(totals, goal, tol)
+  const wave = usePerfectDay(perfect && date === today, today)
   const update = (patch: Partial<{ day_type: DayType; creatine: boolean }>) => {
     haptic()
     setDay.mutate({ log_date: date, day_type: dayType, creatine, ...patch })
@@ -101,7 +101,7 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
           <section className="card space-y-4 p-4">
             {goal ? (
               <>
-                {(['protein', 'carbs', 'fat'] as const).map((k, i) => <div key={k} className={wave ? 'rainbow-wave' : ''} style={wave ? { animationDelay: `${i * 0.18}s` } : undefined}><MacroBar key={k} large glow={k === 'protein' && date === today && glow} onReplay={k === 'protein' && celebrationsOn() ? onReplay : undefined} k={k} value={totals[k]} goal={goal[k]} tolerancePct={tol} /></div>)}
+                {(['protein', 'carbs', 'fat'] as const).map((k, i) => <div key={k} className={wave ? 'rainbow-wave' : ''} style={wave ? { animationDelay: `${i * 0.18}s` } : undefined}><MacroBar key={k} large rainbow={perfect} glow={k === 'protein' && date === today && glow} onReplay={k === 'protein' && celebrationsOn() ? onReplay : undefined} k={k} value={totals[k]} goal={goal[k]} tolerancePct={tol} /></div>)}
                 <div className="border-t border-line pt-3">
                   <MacroBar compact k="calories" value={totals.calories} goal={goal.calories} tolerancePct={tol} />
                 </div>

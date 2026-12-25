@@ -5,7 +5,7 @@ import { Button, Segmented, Skeleton } from '../components/ui'
 import { StreakCard } from '../components/Streak'
 import { useDayLogs, useEntries, useGoals, useProfile, useTotals } from '../lib/api'
 import { addDays, endOfMonth, parseISO, startOfMonth, startOfWeek } from '../lib/dates'
-import { averages, fmt, goalStatus, MACRO_KEYS, MACRO_LABEL, MACRO_UNIT, type MacroKey } from '../lib/macros'
+import { averages, fmt, goalStatus, isPerfectDay, MACRO_KEYS, MACRO_LABEL, MACRO_UNIT, type MacroKey } from '../lib/macros'
 import { MEALS, type DailyTotal, type DayType, type Goal } from '../lib/types'
 
 const span = (a: string, b: string) => { const out: string[] = []; for (let d = a; d <= b; d = addDays(d, 1)) out.push(d); return out }
@@ -162,7 +162,7 @@ function DayRecord({ date, total, goal, tol, creatine, openDay }: {
         <h2 className="font-semibold">{long(date)}</h2>
         <span className="text-xs text-slate-400">{creatine ? 'Creatine taken' : 'No creatine'}</span>
       </div>
-      {total && goal ? (['protein', 'carbs', 'fat', 'calories'] as const).map((k) => <MacroBar key={k} compact k={k} value={Number(total[k])} goal={goal[k]} tolerancePct={tol} />)
+      {total && goal ? (['protein', 'carbs', 'fat', 'calories'] as const).map((k) => <MacroBar key={k} compact rainbow={k !== 'calories' && isPerfectDay(total, goal, tol)} k={k} value={Number(total[k])} goal={goal[k]} tolerancePct={tol} />)
         : <p className="text-sm text-slate-400">Nothing logged this day.</p>}
       {total && (entries.isLoading ? <Skeleton rows={2} className="h-6" /> : (
         <ul className="space-y-1 text-sm">
