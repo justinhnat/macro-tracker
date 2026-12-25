@@ -88,3 +88,16 @@ body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-a
 @keyframes check-pop { 0% { transform: scale(1); } 30% { transform: scale(0.75); } 65% { transform: scale(1.3); } 100% { transform: scale(1); } }
 @keyframes check-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.4); opacity: 0; } }
 @keyframes check-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Easter eggs: a dancing fire, and a rainbow wave on a perfect day. */
+.flame-dance { transform-origin: 50% 100%; animation: flame-dance 0.55s ease-in-out infinite alternate; }
+.flame-party { animation: flame-party 0.5s var(--ease-out-soft); }
+.rainbow-wave { animation: rainbow-wave 1.5s ease-in-out 2 backwards; }
+@keyframes flame-dance { from { transform: translateY(0) rotate(-16deg) scale(1.05, 0.9); } to { transform: translateY(-6px) rotate(16deg) scale(0.92, 1.15); } }
+@keyframes flame-party { 0% { transform: scale(0.5); } 60% { transform: scale(1.4); } 100% { transform: scale(1); } }
+@keyframes rainbow-wave {
+  0% { filter: hue-rotate(0deg); transform: translateY(0); }
+  30% { transform: translateY(-7px); }
+  60% { transform: translateY(0); }
+  100% { filter: hue-rotate(360deg); transform: translateY(0); }
+}

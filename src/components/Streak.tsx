@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Flame } from 'lucide-react'
 import { useEntries, useLoggedDays } from '../lib/api'
@@ -24,6 +24,22 @@ function BigFlame({ count, size }: { count: number; size?: number }) {
 /** The streak, shown on the History page. */
 export function StreakCard({ today }: { today: string }) {
   const { count, loggedToday, ready } = useStreak(today)
+  // Easter egg: five quick taps on the flame and it dances.
+  const taps = useRef<number[]>([])
+  const [dancing, setDancing] = useState(false)
+  useEffect(() => {
+    if (!dancing) return
+    const t = window.setTimeout(() => setDancing(false), 3500)
+    return () => window.clearTimeout(t)
+  }, [dancing])
+  function tapFlame() {
+    const now = Date.now()
+    taps.current = [...taps.current.filter((t) => now - t < 2000), now]
+    if (taps.current.length < 5) return
+    taps.current = []
+    setDancing(true)
+    navigator.vibrate?.([20, 40, 20])
+  }
   if (!ready) return null
   const next = nextMilestone(count)
   const message = !count ? 'Log any food to start a streak.'
@@ -31,10 +47,18 @@ export function StreakCard({ today }: { today: string }) {
     : next ? `${next - count} more ${next - count === 1 ? 'day' : 'days'} to the ${next}-day milestone.` : 'Legendary. Keep it burning.'
   return (
     <section aria-label={`${count}-day logging streak`} className="card flex items-center gap-3 p-3">
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center ${loggedToday ? '' : 'opacity-60'}`}><BigFlame count={count} size={flameFor(count).size + 10} /></span>
+      <button aria-label="Streak flame" onClick={tapFlame} className={`press relative flex h-12 w-12 shrink-0 items-center justify-center ${loggedToday || dancing ? '' : 'opacity-60'}`}>
+        {dancing ? (
+          <span data-testid="dancing-flame" className="flame-party relative flex items-end">
+            <Flame aria-hidden size={18} className="flame-dance fill-current text-orange-400 [animation-delay:-0.2s]" />
+            <Flame aria-hidden size={34} className="flame-dance -mx-1.5 fill-current text-red-400" />
+            <Flame aria-hidden size={18} className="flame-dance fill-current text-amber-300 [animation-delay:-0.35s]" />
+          </span>
+        ) : <BigFlame count={count} size={flameFor(count).size + 10} />}
+      </button>
       <div>
         <div className="text-2xl font-bold tabular-nums">{count}<span className="ml-1.5 text-sm font-normal text-slate-400">day streak</span></div>
-        <div className="text-xs text-slate-400">{message}</div>
+        <div className="text-xs text-slate-400">{dancing ? 'You found the flame dance.' : message}</div>
       </div>
     </section>
   )

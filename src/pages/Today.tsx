@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Apple, BookmarkPlus, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Moon, Plus, Sandwich, Sunrise, Trash2, UtensilsCrossed } from 'lucide-react'
 import { MealPictures, mealPicturesOf, PhotoButton } from '../components/MealPhotos'
 import { SubjectPhotoButton, SubjectPhotoPanel, Thumb } from '../components/SubjectPhoto'
@@ -8,7 +8,7 @@ import { MacroBar, Macros } from '../components/MacroBar'
 import { Button, Collapse, Segmented, Sheet, Skeleton, Stepper, Toast } from '../components/ui'
 import { useAddEntries, useDayLog, useDeleteEntry, useEntries, useFoods, useGoals, useProfile, useSavePreset, useSetDayLog, useUpdateEntry } from '../lib/api'
 import { addDays, friendlyDate } from '../lib/dates'
-import { entryMacros, fmt, sumEntries } from '../lib/macros'
+import { entryMacros, fmt, goalStatus, MACRO_KEYS, sumEntries } from '../lib/macros'
 import { haptic } from '../lib/ui-hooks'
 import { MEALS, type DayType, type LogEntry, type Meal } from '../lib/types'
 
@@ -40,6 +40,9 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
   const tol = profile.data?.tolerance_pct ?? 5
   const list = useMemo(() => entries.data ?? [], [entries.data])
   const totals = useMemo(() => sumEntries(list), [list])
+  // Easter egg: protein, carbs and fat all on target makes the bars do a rainbow wave.
+  const perfect = date === today && !!goal && MACRO_KEYS.filter((k) => k !== 'calories').every((k) => goalStatus(k, totals[k], goal[k], tol) === 'hit')
+  const wave = usePerfectDay(perfect, today)
   const update = (patch: Partial<{ day_type: DayType; creatine: boolean }>) => {
     haptic()
     setDay.mutate({ log_date: date, day_type: dayType, creatine, ...patch })
@@ -98,7 +101,7 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
           <section className="card space-y-4 p-4">
             {goal ? (
               <>
-                {(['protein', 'carbs', 'fat'] as const).map((k) => <MacroBar key={k} large glow={k === 'protein' && date === today && glow} onReplay={k === 'protein' && celebrationsOn() ? onReplay : undefined} k={k} value={totals[k]} goal={goal[k]} tolerancePct={tol} />)}
+                {(['protein', 'carbs', 'fat'] as const).map((k, i) => <div key={k} className={wave ? 'rainbow-wave' : ''} style={wave ? { animationDelay: `${i * 0.18}s` } : undefined}><MacroBar key={k} large glow={k === 'protein' && date === today && glow} onReplay={k === 'protein' && celebrationsOn() ? onReplay : undefined} k={k} value={totals[k]} goal={goal[k]} tolerancePct={tol} /></div>)}
                 <div className="border-t border-line pt-3">
                   <MacroBar compact k="calories" value={totals.calories} goal={goal.calories} tolerancePct={tol} />
                 </div>
@@ -188,6 +191,28 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
       <Toast message={removed ? `Removed ${removed.name}` : notice} action={removed ? 'Undo' : undefined} onAction={undoRemove} />
     </div>
   )
+}
+
+const PERFECT = 'macros-perfect-day'
+
+/** True for a few seconds, once a day. Waits so it doesn't hide behind the protein celebration. */
+function usePerfectDay(perfect: boolean, today: string) {
+  const [wave, setWave] = useState(false)
+  useEffect(() => {
+    if (!perfect || !celebrationsOn()) return
+    try { if (localStorage.getItem(PERFECT) === today) return } catch { return }
+    const t = window.setTimeout(() => {
+      try { localStorage.setItem(PERFECT, today) } catch { /* private mode */ }
+      setWave(true)
+    }, 3800)
+    return () => window.clearTimeout(t)
+  }, [perfect, today])
+  useEffect(() => {
+    if (!wave) return
+    const t = window.setTimeout(() => setWave(false), 3500)
+    return () => window.clearTimeout(t)
+  }, [wave])
+  return wave
 }
 
 /** Animates only when you tick it, not every time the page opens. */
