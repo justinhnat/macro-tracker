@@ -55,7 +55,7 @@ export function MacroBar({ k, value, goal, tolerancePct, compact = false, large 
         </div>
         <div className="flex items-center gap-2 pb-1">
           {onReplay && status === 'hit' && (
-            <button onClick={onReplay} aria-label="Replay celebration" className="press flex min-h-9 items-center gap-1 rounded-full border border-line bg-raised px-3 text-xs font-semibold text-slate-200"><RotateCcw size={13} />Replay</button>
+            <button onClick={onReplay} aria-label="Replay celebration" title="Replay celebration" className="press flex h-7 w-7 items-center justify-center rounded-full border border-line bg-raised text-slate-300 relative after:absolute after:-inset-2"><RotateCcw size={13} /></button>
           )}
           <div className={`flex items-center gap-1 text-right text-base font-semibold tabular-nums ${noteColor}`}>{status === 'hit' && <Check size={16} />}{note}</div>
         </div>
