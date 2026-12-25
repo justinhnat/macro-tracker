@@ -14,7 +14,7 @@ async function folder(date: string) {
 }
 
 /** Shrinks a camera photo to about 100-250 KB so free storage lasts. */
-async function shrink(file: File): Promise<Blob> {
+export async function shrink(file: File): Promise<Blob> {
   const url = URL.createObjectURL(file)
   try {
     const img = new Image()

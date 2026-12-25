@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ExternalLink, Mic, Plus, ScanBarcode, Search, X } from 'lucide-react'
-import { PhotoButton } from '../components/MealPhotos'
+import { Camera, ExternalLink, Mic, Plus, ScanBarcode, Search, X } from 'lucide-react'
 import { suggestionScores } from '../lib/suggest'
 import { BarcodeScanner } from '../components/BarcodeScanner'
 import { FoodCard } from '../components/FoodCard'
@@ -49,6 +48,7 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
   const [scan, setScan] = useState<{ busy: boolean; error?: string } | null>(null)
   const scanId = useRef(0)
   const [voice, setVoice] = useState(false)
+  const [snap, setSnap] = useState<File | null>(null)
   const [toast, setToast] = useState<{ msg: string; undo?: LogEntry[] } | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
 
@@ -169,7 +169,6 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
             <p className="text-xs text-slate-400">{friendlyDate(date, today)}. Tap + to log, or the name for details.</p>
           </div>
           <div className="flex gap-2">
-            <PhotoButton date={date} meal={meal} onResult={showToast} className="w-12 rounded-control border border-line bg-raised" />
             <Button variant="ghost" className="py-2" onClick={onDone}>Done</Button>
           </div>
         </header>
@@ -180,6 +179,11 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
           {q && <button aria-label="Clear search" onClick={() => setQ('')} className="press absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-slate-400"><X size={18} /></button>}
         </div>
           <button aria-label="Say what you ate" onClick={() => setVoice(true)} className="press flex h-11 w-12 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><Mic size={22} /></button>
+          <label className="press flex h-11 w-12 shrink-0 cursor-pointer items-center justify-center rounded-control bg-accent/15 text-accent">
+            <Camera size={22} />
+            <input type="file" accept="image/*" aria-label="Snap your food" className="sr-only"
+              onChange={(e) => { setSnap(e.target.files?.[0] ?? null); e.target.value = '' }} />
+          </label>
           <button aria-label="Scan barcode" onClick={() => setScan({ busy: false })} className="press flex h-11 w-12 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><ScanBarcode size={22} /></button>
         </div>
         <Segmented label="Meal" options={MEALS} value={meal} onChange={setMeal} />
@@ -266,7 +270,8 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
         onLog={(f, m, s) => log([{ food: f, meal: m, servings: s }], f.name)}
         onEdit={(f) => setEditor({ food: f })} />
       {editor && <FoodEditor open food={editor.food} dining={editor.dining} draft={editor.draft} onClose={() => setEditor(null)} onSaved={editor.draft ? setSheetFood : undefined} />}
-      {voice && <VoiceLog foods={visible} meal={meal} setMeal={setMeal} onClose={() => setVoice(false)} onLog={log} />}
+      {voice && <VoiceLog date={date} onNotice={showToast} foods={visible} meal={meal} setMeal={setMeal} onClose={() => setVoice(false)} onLog={log} />}
+      {snap && <VoiceLog snap={snap} date={date} onNotice={showToast} foods={visible} meal={meal} setMeal={setMeal} onClose={() => setSnap(null)} onLog={log} />}
       {scan && <BarcodeScanner busy={scan.busy} error={scan.error} onCode={found} onClose={() => { scanId.current++; setScan(null) }} />}
       <Toast message={toast?.msg ?? null} action={toast?.undo ? 'Undo' : undefined} onAction={undo} />
     </div>

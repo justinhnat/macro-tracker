@@ -1,15 +1,28 @@
-import { useState } from 'react'
-import { LoaderCircle, Mic, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Camera, LoaderCircle, Mic, X } from 'lucide-react'
 import { useSaveFood } from '../lib/api'
 import { fmt } from '../lib/macros'
+import { shrink, useAddPhoto } from '../lib/photos'
 import { MEALS, type Food, type Meal } from '../lib/types'
 import { readMeal, type VoiceItem } from '../lib/voice'
 import { Button, inputCls, Segmented, Sheet } from './ui'
 
 const FIELDS = [['calories', 'kcal'], ['protein', 'Protein'], ['carbs', 'Carbs'], ['fat', 'Fat']] as const
 
-/** Say what you ate (with the keyboard's mic), check the list, then add it. */
-export function VoiceLog({ foods, meal, setMeal, onClose, onLog }: {
+const toBase64 = (blob: Blob) => new Promise<string>((done, fail) => {
+  const reader = new FileReader()
+  reader.onload = () => done(String(reader.result).split(',')[1])
+  reader.onerror = () => fail(new Error("Couldn't read that photo."))
+  reader.readAsDataURL(blob)
+})
+
+/**
+ * Say what you ate (with the keyboard's mic), or pass `snap` to read a photo of it instead,
+ * with optional notes. Either way you check the list before adding it.
+ * A photo is only used to read the food, unless you choose to keep it with the meal.
+ */
+export function VoiceLog({ snap, date, foods, meal, setMeal, onClose, onLog, onNotice }: {
+  snap?: File; date: string; onNotice: (message: string) => void
   foods: Food[]; meal: Meal; setMeal: (m: Meal) => void; onClose: () => void
   onLog: (items: { food: Food; meal: Meal; servings: number }[], label: string) => void
 }) {
@@ -18,6 +31,16 @@ export function VoiceLog({ foods, meal, setMeal, onClose, onLog }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const saveFood = useSaveFood()
+  const addPhoto = useAddPhoto()
+  const [photo, setPhoto] = useState<File | null>(snap ?? null)
+  const [keep, setKeep] = useState(false)
+  const [preview, setPreview] = useState('')
+  useEffect(() => {
+    if (!photo) return setPreview('')
+    const url = URL.createObjectURL(photo)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [photo])
 
   async function run(work: () => Promise<void>) {
     setBusy(true)
@@ -27,8 +50,8 @@ export function VoiceLog({ foods, meal, setMeal, onClose, onLog }: {
   }
 
   const find = () => run(async () => {
-    const found = await readMeal(text, foods)
-    if (!found.length) throw new Error("I didn't catch any food in that. Try naming what you ate.")
+    const found = await readMeal(text.trim(), foods, photo ? await toBase64(await shrink(photo)) : undefined)
+    if (!found.length) throw new Error(photo ? "I couldn't spot any food in that photo. Try another, or type what it is." : "I didn't catch any food in that. Try naming what you ate.")
     setItems(found)
   })
 
@@ -44,6 +67,7 @@ export function VoiceLog({ foods, meal, setMeal, onClose, onLog }: {
       rows.push({ food, meal, servings: i.servings })
     }
     onLog(rows, rows.length === 1 ? rows[0].food.name : `${rows.length} foods`)
+    if (photo && keep) addPhoto.mutateAsync({ date, meal, file: photo }).catch(() => onNotice("Food added, but the photo didn't save."))
     onClose()
   })
 
@@ -52,14 +76,26 @@ export function VoiceLog({ foods, meal, setMeal, onClose, onLog }: {
   const total = (k: 'calories' | 'protein') => (items ?? []).reduce((s, i) => s + (i.food ? i.food[k] : i[k]) * i.servings, 0)
 
   return (
-    <Sheet open onClose={onClose} title="Say what you ate">
+    <Sheet open onClose={onClose} title={snap ? 'Snap your food' : 'Say what you ate'}>
       <div className="space-y-3 pb-3">
         {!items ? (
           <>
-            <p className="flex items-center gap-2 text-sm text-slate-400"><Mic size={18} className="shrink-0 text-accent" />Tap the mic on your keyboard and talk. Include amounts.</p>
-            <textarea autoFocus rows={4} maxLength={600} aria-label="What you ate" className={inputCls} value={text} onChange={(e) => setText(e.target.value)}
-              placeholder="Two eggs, toast with butter and two almond butter cookies with frosting" />
-            <Button className="w-full" disabled={busy || text.trim().length < 2} onClick={find}>
+            {!snap ? null : preview ? (
+              <div className="relative">
+                <img src={preview} alt="Photo to scan" className="max-h-56 w-full rounded-card object-cover" />
+                <button aria-label="Remove photo" onClick={() => setPhoto(null)} className="press absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white"><X size={18} /></button>
+              </div>
+            ) : (
+              <label className="press flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-control bg-accent/15 font-semibold text-accent">
+                <Camera size={20} />Take or choose a photo
+                <input type="file" accept="image/*" aria-label="Take or choose a photo" className="sr-only"
+                  onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); setError(''); e.target.value = '' }} />
+              </label>
+            )}
+            <p className="flex items-center gap-2 text-sm text-slate-400"><Mic size={18} className="shrink-0 text-accent" />{snap ? 'Notes are optional: amounts, or anything hidden like oil or butter.' : 'Tap the mic on your keyboard and talk. Include amounts.'}</p>
+            <textarea autoFocus={!snap} rows={3} maxLength={600} aria-label={snap ? 'Notes about your food' : 'What you ate'} className={inputCls} value={text} onChange={(e) => setText(e.target.value)}
+              placeholder={snap ? 'About 6 oz chicken, cooked in butter' : 'Two eggs, toast with butter and two almond butter cookies with frosting'} />
+            <Button className="w-full" disabled={busy || (snap ? !photo : text.trim().length < 2)} onClick={find}>
               {busy && <LoaderCircle size={18} className="animate-spin" />}{busy ? 'Working it out…' : 'Find macros'}
             </Button>
           </>
@@ -92,6 +128,12 @@ export function VoiceLog({ foods, meal, setMeal, onClose, onLog }: {
             ))}
             <p className="text-sm text-slate-300">Total: <b>{fmt(total('calories'))}</b> kcal, <b>{fmt(total('protein'), 'protein')}g</b> protein</p>
             <Segmented label="Meal for these foods" options={MEALS} value={meal} onChange={setMeal} />
+            {photo && (
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="h-5 w-5 accent-[var(--color-accent)]" />
+                Keep this photo with the meal
+              </label>
+            )}
             <div className="flex gap-2">
               <Button variant="ghost" onClick={() => setItems(null)}>Back</Button>
               <Button className="flex-1" disabled={busy || items.some((i) => !i.servings)} onClick={add}>{busy ? 'Adding…' : 'Add to log'}</Button>

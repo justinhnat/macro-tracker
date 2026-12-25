@@ -40,15 +40,21 @@ export function toVoiceItems(raw: unknown, sent: Food[]): VoiceItem[] {
 /** Your own foods go first, so they're the ones matched. */
 export const foodsToSend = (foods: Food[]) => [...foods].sort((a, b) => Number(Boolean(b.user_id)) - Number(Boolean(a.user_id))).slice(0, 500)
 
-export async function readMeal(text: string, foods: Food[]): Promise<VoiceItem[]> {
+const NEEDS_UPDATE = 'Photo scanning needs the voice-food function updated in Supabase first.'
+
+/** `image` is a base64 JPEG. It's only sent off to be read, not stored. */
+export async function readMeal(text: string, foods: Food[], image?: string): Promise<VoiceItem[]> {
   const sent = foodsToSend(foods)
   const saved = sent.map((f) => `${f.name}${f.brand ? ` (${f.brand})` : ''}, ${f.serving_size} ${f.serving_unit}`)
-  const { data, error } = await supabase.functions.invoke<{ items: unknown }>('voice-food', { body: { text, saved } })
+  const { data, error } = await supabase.functions.invoke<{ items: unknown; sawImage?: boolean }>('voice-food', { body: { text, saved, image } })
   if (error) {
     const res = (error as { context?: Response }).context
     if (res?.status === 404) throw new Error('Voice logging needs its one-time setup in Supabase first.')
     const body = await res?.json?.().catch(() => null)
+    // The older function doesn't know about photos and asks for text instead.
+    if (image && res?.status === 400) throw new Error(NEEDS_UPDATE)
     throw new Error(body?.error ?? 'Could not reach voice logging. Check your connection and try again.')
   }
+  if (image && !data?.sawImage) throw new Error(NEEDS_UPDATE)
   return toVoiceItems(data?.items, sent)
 }
