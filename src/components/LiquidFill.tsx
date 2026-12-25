@@ -3,13 +3,13 @@ import { useEffect, useRef } from 'react'
 const PAD = 10 // room above and below the bar for waves
 
 /**
- * Easter egg: press the filled part of a bar and drag, and it sloshes like liquid towards your
+ * Easter egg: press the filled part of a bar and drag, and the liquid spreads away from your
  * finger, then springs back. Drawing only: it never touches your numbers.
  */
 export function LiquidFill({ value, goal, className }: { value: number; goal: number; className: string }) {
   const hit = useRef<HTMLDivElement>(null)
   const liquid = useRef<HTMLDivElement>(null)
-  const sim = useRef({ x: 0, v: 0, energy: 0, finger: null as null | { x: number; y: number }, frame: 0, crossed: false })
+  const sim = useRef({ x: 0, v: 0, energy: 0, press: 0, at: 0, finger: null as null | { x: number; y: number }, frame: 0, crossed: false })
   const actual = useRef({ value, goal })
   actual.current = { value, goal }
 
@@ -31,7 +31,10 @@ export function LiquidFill({ value, goal, className }: { value: number; goal: nu
     const s = sim.current, el = liquid.current!
     const { box } = geometry()
     const W = box.width, H = box.height, rest = W * actual.current.value
-    const target = s.finger ? Math.max(H, Math.min(W, s.finger.x)) : rest
+    // The finger shoves the liquid along ahead of it.
+    const target = s.finger ? Math.max(H, Math.min(W, Math.max(rest + 14, s.finger.x + 40))) : rest
+    if (s.finger) s.at = s.finger.x
+    s.press += ((s.finger ? 1 : 0) - s.press) * (s.finger ? 0.3 : 0.14)
     // A damped spring: loose enough to overshoot and settle.
     s.v = (s.v + (target - s.x) * (s.finger ? 0.16 : 0.07)) * (s.finger ? 0.72 : 0.8)
     s.x += s.v
@@ -40,24 +43,29 @@ export function LiquidFill({ value, goal, className }: { value: number; goal: nu
     const L = Math.max(H, s.x), r = H / 2
     const stretch = Math.max(0, L - rest)
     const thin = Math.min(0.35, stretch / W) // stretched liquid gets thinner
-    const fy = s.finger ? Math.max(-4, Math.min(H + 4, s.finger.y)) : r
+    // How far each edge is squeezed in at x: a hollow under the finger, swelling either side of it.
+    const bump = (d: number, width: number) => Math.exp(-((d / width) ** 2))
+    // It fades out at both ends so the rounded caps stay smooth.
+    const fade = (x: number) => Math.max(0, Math.min(1, (x - r) / 16, (L - r - x) / 16))
+    const squeeze = (x: number) => fade(x) * s.press * H * (0.36 * bump(x - s.at, 17) - 0.18 * (bump(x - s.at - 33, 14) + bump(x - s.at + 33, 14)))
     const wave = (x: number, phase: number) => Math.sin(x / 13 - time / 85 + phase) * 4 * s.energy * (0.3 + 0.7 * (x / L))
     const points: string[] = []
     const add = (x: number, y: number) => points.push(`${x.toFixed(1)}px ${(y + PAD).toFixed(1)}px`)
-    for (let i = 0; i <= 24; i++) { const x = r + (i / 24) * Math.max(0, L - 2 * r); add(x, wave(x, 0) + thin * r * Math.sin((Math.PI * i) / 24)) }
-    // The rounded front edge, bulging towards the finger.
+    const span = Math.max(0, L - 2 * r)
+    const thinning = (i: number) => thin * r * Math.sin((Math.PI * i) / 48)
+    for (let i = 0; i <= 48; i++) { const x = r + (i / 48) * span; add(x, wave(x, 0) + Math.min(r - 2, thinning(i) + squeeze(x))) }
+    // The rounded front edge.
     for (let i = 0; i <= 14; i++) {
       const y = (i / 14) * H
-      const pull = s.finger ? Math.exp(-((y - fy) ** 2) / (H * H * 0.18)) * 9 : 0
-      add(L - r + Math.sqrt(Math.max(0, r * r - (y - r) ** 2)) + pull * Math.min(1, s.energy + 0.4) + Math.sin(time / 90 + i * 0.45) * 1.2 * s.energy, y + wave(L, 0) * (1 - i / 14) + wave(L, 2) * (i / 14))
+      add(L - r + Math.sqrt(Math.max(0, r * r - (y - r) ** 2)) + Math.sin(time / 90 + i * 0.45) * 1.2 * s.energy, y + wave(L, 0) * (1 - i / 14) + wave(L, 2) * (i / 14))
     }
-    for (let i = 24; i >= 0; i--) { const x = r + (i / 24) * Math.max(0, L - 2 * r); add(x, H + wave(x, 2) - thin * r * Math.sin((Math.PI * i) / 24)) }
+    for (let i = 48; i >= 0; i--) { const x = r + (i / 48) * span; add(x, H + wave(x, 2) - Math.min(r - 2, thinning(i) + squeeze(x))) }
     // Rounded left end, like the rest of the thermometer.
     for (let i = 1; i < 10; i++) { const y = H - (i / 10) * H; add(r - Math.sqrt(Math.max(0, r * r - (y - r) ** 2)), y) }
     el.style.clipPath = `polygon(${points.join(',')})`
     el.style.backgroundSize = `${L + 10}px 100%`
 
-    if (!s.finger && Math.abs(s.v) < 0.15 && Math.abs(target - s.x) < 0.5 && s.energy < 0.06) return stop()
+    if (!s.finger && Math.abs(s.v) < 0.15 && Math.abs(target - s.x) < 0.5 && s.energy < 0.06 && s.press < 0.03) return stop()
     s.frame = requestAnimationFrame(draw)
   }
 
@@ -70,7 +78,7 @@ export function LiquidFill({ value, goal, className }: { value: number; goal: nu
     const s = sim.current
     const { rest, mark } = geometry()
     const el = liquid.current!
-    if (!s.frame) { s.x = rest; s.v = 0 }
+    if (!s.frame) { s.x = rest; s.v = 0; s.press = 0 }
     s.finger = point(e)
     s.energy = 1
     s.crossed = s.finger.x >= mark
