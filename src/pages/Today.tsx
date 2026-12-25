@@ -3,7 +3,7 @@ import { Apple, BookmarkPlus, CalendarDays, Check, ChevronDown, ChevronLeft, Che
 import { PhotoButton, PhotoStrip } from '../components/MealPhotos'
 import { SubjectPhotoButton, SubjectPhotoPanel, Thumb } from '../components/SubjectPhoto'
 import { useMealPhotos, useSubjectPhotos } from '../lib/photos'
-import { useGoalCelebration } from '../components/Celebration'
+import { celebrationsOn } from '../lib/celebrate'
 import { MacroBar, Macros } from '../components/MacroBar'
 import { Button, Collapse, Segmented, Sheet, Skeleton, Stepper, Toast } from '../components/ui'
 import { useAddEntries, useDayLog, useDeleteEntry, useEntries, useFoods, useGoals, useProfile, useSavePreset, useSetDayLog, useUpdateEntry } from '../lib/api'
@@ -14,7 +14,7 @@ import { MEALS, type DayType, type LogEntry, type Meal } from '../lib/types'
 
 export const MEAL_ICON = { breakfast: Sunrise, lunch: Sandwich, dinner: UtensilsCrossed, snack: Apple }
 
-export function Today({ date, today, setDate, onAdd }: { date: string; today: string; setDate: (d: string) => void; onAdd: (meal: Meal) => void }) {
+export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: string; today: string; setDate: (d: string) => void; onAdd: (meal: Meal) => void; glow?: boolean; onReplay?: () => void }) {
   const entries = useEntries(date)
   const dayLog = useDayLog(date)
   const goals = useGoals()
@@ -39,10 +39,6 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
   const tol = profile.data?.tolerance_pct ?? 5
   const list = useMemo(() => entries.data ?? [], [entries.data])
   const totals = useMemo(() => sumEntries(list), [list])
-  const celebration = useGoalCelebration({
-    ready: date === today && entries.isSuccess && dayLog.isSuccess && profile.isSuccess,
-    date, totals, goal, tolerancePct: tol,
-  })
   const update = (patch: Partial<{ day_type: DayType; creatine: boolean }>) => {
     haptic()
     setDay.mutate({ log_date: date, day_type: dayType, creatine, ...patch })
@@ -82,7 +78,6 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
 
   return (
     <div className="space-y-3">
-      {celebration.message}
       <header className="flex items-center gap-2">
         <button className={arrow} onClick={() => setDate(addDays(date, -1))} aria-label="Previous day"><ChevronLeft /></button>
         <label className="press relative flex min-h-12 flex-1 cursor-pointer flex-col items-center justify-center">
@@ -100,7 +95,7 @@ export function Today({ date, today, setDate, onAdd }: { date: string; today: st
           <section className="card space-y-4 p-4">
             {goal ? (
               <>
-                {(['protein', 'carbs', 'fat'] as const).map((k) => <MacroBar key={k} large glow={k === 'protein' && celebration.glow} k={k} value={totals[k]} goal={goal[k]} tolerancePct={tol} />)}
+                {(['protein', 'carbs', 'fat'] as const).map((k) => <MacroBar key={k} large glow={k === 'protein' && date === today && glow} onReplay={k === 'protein' && celebrationsOn() ? onReplay : undefined} k={k} value={totals[k]} goal={goal[k]} tolerancePct={tol} />)}
                 <div className="border-t border-line pt-3">
                   <MacroBar compact k="calories" value={totals.calories} goal={goal.calories} tolerancePct={tol} />
                 </div>

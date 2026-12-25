@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import { Trophy } from 'lucide-react'
 import { celebrationsOn, markSeen, proteinNewlyReached, seenOn } from '../lib/celebrate'
 import { confetti } from '../lib/confetti'
-import type { Macros } from '../lib/types'
+import { useDayLog, useEntries, useGoals, useProfile } from '../lib/api'
+import { sumEntries } from '../lib/macros'
 
 /** Plays a celebration. Returns the protein glow flag and the message to render. */
 export function useCelebration() {
@@ -32,18 +33,29 @@ export function useCelebration() {
   return { glow, play, message }
 }
 
-/** Celebrates the protein goal the first time it is reached each day. */
-export function useGoalCelebration({ ready, date, totals, goal, tolerancePct }: { ready: boolean; date: string; totals: Macros; goal?: Macros; tolerancePct: number }) {
+/**
+ * Celebrates the protein goal the first time it is reached each day. It watches today's
+ * log from the app shell, so it plays on whichever screen you added the food from.
+ */
+export function useGoalCelebration(today: string) {
   const { glow, play, message } = useCelebration()
+  const entries = useEntries(today)
+  const dayLog = useDayLog(today)
+  const goals = useGoals()
+  const profile = useProfile()
+  const ready = entries.isSuccess && dayLog.isSuccess && profile.isSuccess
+  const protein = sumEntries(entries.data ?? []).protein
+  const goal = goals.data?.[dayLog.data?.day_type ?? profile.data?.default_day_type ?? 'rest']?.protein
+  const tolerancePct = profile.data?.tolerance_pct ?? 5
   useEffect(() => {
-    if (!ready || !goal) return
-    if (!proteinNewlyReached(totals.protein, goal.protein, tolerancePct, seenOn(date))) return
+    if (!ready || goal === undefined) return
+    if (!proteinNewlyReached(protein, goal, tolerancePct, seenOn(today))) return
     // Let the bar finish filling first.
     const t = window.setTimeout(() => {
-      markSeen(date, ['protein'])
+      markSeen(today, ['protein'])
       if (celebrationsOn()) play()
     }, 350)
     return () => window.clearTimeout(t)
-  }, [ready, date, totals, goal, tolerancePct, play])
-  return { glow, message }
+  }, [ready, today, protein, goal, tolerancePct, play])
+  return { glow, play, message }
 }

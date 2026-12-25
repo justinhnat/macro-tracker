@@ -1,4 +1,4 @@
-import { Beef, Check, Droplet, Flame, Wheat } from 'lucide-react'
+import { Beef, Check, Droplet, Flame, RotateCcw, Wheat } from 'lucide-react'
 import { fmt, goalStatus, MACRO_LABEL, MACRO_UNIT, type MacroKey } from '../lib/macros'
 import { useTween } from '../lib/ui-hooks'
 
@@ -14,7 +14,7 @@ export const MACRO_STYLE: Record<MacroKey, { fill: string; text: string; icon: t
  * is the goal, the shaded band is the tolerance zone that counts as a hit.
  * Fill: the macro's own color while under, green once hit, red when over.
  */
-export function MacroBar({ k, value, goal, tolerancePct, compact = false, large = false, glow = false }: { k: MacroKey; value: number; goal: number; tolerancePct: number; compact?: boolean; large?: boolean; glow?: boolean }) {
+export function MacroBar({ k, value, goal, tolerancePct, compact = false, large = false, glow = false, onReplay }: { k: MacroKey; value: number; goal: number; tolerancePct: number; compact?: boolean; large?: boolean; glow?: boolean; onReplay?: () => void }) {
   const status = goalStatus(k, value, goal, tolerancePct)
   const max = Math.max(goal * 1.3, value, 1)
   const at = (v: number) => Math.min(100, (v / max) * 100)
@@ -53,7 +53,12 @@ export function MacroBar({ k, value, goal, tolerancePct, compact = false, large 
           <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-200"><Icon size={16} className={text} />{MACRO_LABEL[k]}</div>
           <div className="text-4xl font-bold leading-tight tracking-tight tabular-nums">{fmt(shown, k)}<span className="ml-1.5 text-base font-normal text-slate-400">/ {fmt(goal, k)} {unit}</span></div>
         </div>
-        <div className={`flex items-center gap-1 pb-1.5 text-right text-base font-semibold tabular-nums ${noteColor}`}>{status === 'hit' && <Check size={16} />}{note}</div>
+        <div className="flex items-center gap-2 pb-1">
+          {onReplay && status === 'hit' && (
+            <button onClick={onReplay} aria-label="Replay celebration" className="press flex min-h-9 items-center gap-1 rounded-full border border-line bg-raised px-3 text-xs font-semibold text-slate-200"><RotateCcw size={13} />Replay</button>
+          )}
+          <div className={`flex items-center gap-1 text-right text-base font-semibold tabular-nums ${noteColor}`}>{status === 'hit' && <Check size={16} />}{note}</div>
+        </div>
       </div>
       {track}
     </div>
