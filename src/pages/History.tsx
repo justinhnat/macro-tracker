@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Pill, Pencil, CalendarCheck } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Share2, Pill, Pencil, CalendarCheck } from 'lucide-react'
 import { MacroBar, Macros, MACRO_STYLE } from '../components/MacroBar'
 import { Button, Segmented, Skeleton } from '../components/ui'
 import { rainbowOn } from '../lib/celebrate'
+import { shareCard } from '../lib/shareCard'
+import { streakOf } from '../lib/streak'
 import { StreakCard } from '../components/Streak'
-import { useDayLogs, useEntries, useGoals, useProfile, useTotals } from '../lib/api'
+import { useDayLogs, useEntries, useGoals, useLoggedDays, useProfile, useTotals } from '../lib/api'
 import { addDays, endOfMonth, parseISO, startOfMonth, startOfWeek } from '../lib/dates'
 import { averages, fmt, goalStatus, isPerfectDay, MACRO_KEYS, MACRO_LABEL, MACRO_UNIT, type MacroKey } from '../lib/macros'
 import { MEALS, type DailyTotal, type DayType, type Goal } from '../lib/types'
@@ -157,6 +159,16 @@ function DayRecord({ date, total, goal, tol, creatine, openDay }: {
   date: string; total?: DailyTotal; goal?: Goal; tol: number; creatine: boolean; openDay: (d: string) => void
 }) {
   const entries = useEntries(date)
+  const loggedDays = useLoggedDays()
+  const share = () => {
+    if (!total || !goal) return
+    const values = { protein: Number(total.protein), carbs: Number(total.carbs), fat: Number(total.fat) }
+    shareCard({
+      date: long(date), values, goals: goal, tolerancePct: tol,
+      streak: streakOf(new Set(loggedDays.data), date).count,
+      rainbow: rainbowOn() && isPerfectDay(values, goal, tol),
+    }).catch(() => alert("Couldn't open sharing. Try again."))
+  }
   return (
     <section key={date} className="card animate-fade space-y-3 p-4">
       <div className="flex items-center justify-between">
@@ -175,6 +187,7 @@ function DayRecord({ date, total, goal, tol, creatine, openDay }: {
           )))}
         </ul>
       ))}
+      {total && goal && <Button className="w-full" onClick={share}><Share2 size={16} />Share this day</Button>}
       <Button variant="ghost" className="w-full" onClick={() => openDay(date)}><Pencil size={16} />{total ? 'Edit this day' : 'Add to this day'}</Button>
     </section>
   )
