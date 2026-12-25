@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Apple, BookmarkPlus, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Moon, Plus, Sandwich, Sunrise, Trash2, UtensilsCrossed } from 'lucide-react'
+import { Apple, BookmarkPlus, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Moon, Plus, Sandwich, Sunrise, Trash2, UtensilsCrossed } from 'lucide-react'
 import { MealPictures, mealPicturesOf, PhotoButton } from '../components/MealPhotos'
 import { SubjectPhotoButton, SubjectPhotoPanel, Thumb } from '../components/SubjectPhoto'
 import { useCopyPhoto, useMealPhotos, useSubjectPhotos } from '../lib/photos'
@@ -119,9 +119,7 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
             </div>
             <button role="checkbox" aria-checked={creatine} onClick={() => update({ creatine: !creatine })}
               className={`press flex items-center gap-2 rounded-control border px-3 text-sm font-semibold ${creatine ? 'border-accent/50 bg-accent/15 text-accent' : 'border-line bg-surface text-slate-300'}`}>
-              <span className={`flex h-6 w-6 items-center justify-center rounded-lg border-2 ${creatine ? 'border-accent bg-accent text-slate-950' : 'border-slate-500'}`}>
-                {creatine && <Check size={16} strokeWidth={3.5} className="animate-pop" />}
-              </span>
+              <CheckMark checked={creatine} />
               Creatine
             </button>
           </div>
@@ -193,6 +191,25 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
       <EntrySheet entry={editing} picture={editing ? pictureOf(editing) : undefined} onClose={() => setEditing(null)} onRemove={remove} />
       <Toast message={removed ? `Removed ${removed.name}` : notice} action={removed ? 'Undo' : undefined} onAction={undoRemove} />
     </div>
+  )
+}
+
+/** Animates only when you tick it, not every time the page opens. */
+function CheckMark({ checked }: { checked: boolean }) {
+  const [was, setWas] = useState(checked)
+  const [play, setPlay] = useState(false)
+  if (checked !== was) { setWas(checked); setPlay(checked) }
+  return (
+    <span className="relative flex h-6 w-6 shrink-0">
+      {play && <span aria-hidden className="check-ring pointer-events-none absolute inset-0 rounded-lg border-2 border-accent" />}
+      <span className={`flex h-6 w-6 items-center justify-center rounded-lg border-2 transition-colors ${checked ? 'border-accent bg-accent text-slate-950' : 'border-slate-500'} ${play ? 'check-pop' : ''}`}>
+        {checked && (
+          <svg aria-hidden viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+            <path pathLength={1} d="M20 6 9 17l-5-5" className={play ? 'check-draw' : ''} />
+          </svg>
+        )}
+      </span>
+    </span>
   )
 }
 

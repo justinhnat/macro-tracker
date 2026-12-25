@@ -43,8 +43,8 @@ body { background: var(--color-ink); -webkit-tap-highlight-color: transparent; o
 /* Also stops a sideways swipe from going back in the browser. */
 html { overscroll-behavior-x: none; }
 .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.75rem); }
-/* A little below the clock: the iPhone shades the very top of the screen. */
-.pt-safe { padding-top: calc(env(safe-area-inset-top) + 0.875rem); }
+/* Well below the clock: the iPhone blurs and shades the top of the screen, past the safe area. */
+.pt-safe { padding-top: calc(env(safe-area-inset-top) + 1.75rem); }
 input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 
 @layer components {
@@ -80,3 +80,11 @@ body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-a
   30% { transform: scale(1.08, 0.95) rotate(-4deg); }
   65% { transform: scale(0.96, 1.08) rotate(3deg); }
 }
+
+/* Creatine: the box springs, a ring ripples out and the tick draws itself. */
+.check-pop { animation: check-pop 420ms var(--ease-out-soft); }
+.check-ring { animation: check-ring 550ms ease-out forwards; }
+.check-draw { stroke-dasharray: 1; animation: check-draw 320ms 120ms ease-out backwards; }
+@keyframes check-pop { 0% { transform: scale(1); } 30% { transform: scale(0.75); } 65% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@keyframes check-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.4); opacity: 0; } }
+@keyframes check-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
