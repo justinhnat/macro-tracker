@@ -21,20 +21,22 @@ function BigFlame({ count, size }: { count: number; size?: number }) {
   return <Flame aria-hidden size={size ?? f.size} className={`${f.color} ${count ? 'flame-flicker fill-current' : ''}`} />
 }
 
-export function StreakBadge({ today, onTap }: { today: string; onTap: (message: string) => void }) {
+/** The streak, shown on the History page. */
+export function StreakCard({ today }: { today: string }) {
   const { count, loggedToday, ready } = useStreak(today)
-  if (!ready) return <span className="h-6" />
+  if (!ready) return null
   const next = nextMilestone(count)
   const message = !count ? 'Log any food to start a streak.'
-    : !loggedToday ? `Log something today to keep your ${count}-day streak.`
+    : !loggedToday ? 'Log something today to keep it going.'
     : next ? `${next - count} more ${next - count === 1 ? 'day' : 'days'} to the ${next}-day milestone.` : 'Legendary. Keep it burning.'
   return (
-    <button onClick={() => onTap(message)} aria-label={`${count}-day logging streak`}
-      className={`press flex h-6 items-center gap-1 rounded-full px-2.5 text-sm font-bold tabular-nums ${loggedToday ? '' : 'opacity-60'}`}>
-      <span key={count} className="flex animate-pop"><BigFlame count={count} /></span>
-      {count}
-      <span className="font-medium text-slate-400">day streak</span>
-    </button>
+    <section aria-label={`${count}-day logging streak`} className="card flex items-center gap-3 p-3">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center ${loggedToday ? '' : 'opacity-60'}`}><BigFlame count={count} size={flameFor(count).size + 10} /></span>
+      <div>
+        <div className="text-2xl font-bold tabular-nums">{count}<span className="ml-1.5 text-sm font-normal text-slate-400">day streak</span></div>
+        <div className="text-xs text-slate-400">{message}</div>
+      </div>
+    </section>
   )
 }
 

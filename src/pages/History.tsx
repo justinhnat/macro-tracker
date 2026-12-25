@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Pill, Pencil, CalendarCheck } from 'lucide-react'
 import { MacroBar, Macros, MACRO_STYLE } from '../components/MacroBar'
 import { Button, Segmented, Skeleton } from '../components/ui'
+import { StreakCard } from '../components/Streak'
 import { useDayLogs, useEntries, useGoals, useProfile, useTotals } from '../lib/api'
 import { addDays, endOfMonth, parseISO, startOfMonth, startOfWeek } from '../lib/dates'
 import { averages, fmt, goalStatus, MACRO_KEYS, MACRO_LABEL, MACRO_UNIT, type MacroKey } from '../lib/macros'
@@ -92,6 +93,8 @@ export function History({ today, openDay }: { today: string; openDay: (d: string
           </div>
         )}
       </section>
+
+      <StreakCard today={today} />
 
       <div className="grid grid-cols-2 gap-2">
         <Stat icon={<CalendarCheck size={18} className="text-accent" />} label="Days logged" n={logged} of={elapsed.length} />

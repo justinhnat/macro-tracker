@@ -4,7 +4,6 @@ import { MealPictures, mealPicturesOf, PhotoButton } from '../components/MealPho
 import { SubjectPhotoButton, SubjectPhotoPanel, Thumb } from '../components/SubjectPhoto'
 import { useCopyPhoto, useMealPhotos, useSubjectPhotos } from '../lib/photos'
 import { celebrationsOn } from '../lib/celebrate'
-import { StreakBadge } from '../components/Streak'
 import { MacroBar, Macros } from '../components/MacroBar'
 import { Button, Collapse, Segmented, Sheet, Skeleton, Stepper, Toast } from '../components/ui'
 import { useAddEntries, useDayLog, useDeleteEntry, useEntries, useFoods, useGoals, useProfile, useSavePreset, useSetDayLog, useUpdateEntry } from '../lib/api'
@@ -84,15 +83,12 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
     <div className="space-y-3">
       <header className="flex items-center gap-2">
         <button className={arrow} onClick={() => setDate(addDays(date, -1))} aria-label="Previous day"><ChevronLeft /></button>
-        <div className="flex flex-1 flex-col items-center">
-        <label className="press relative flex min-h-7 w-full cursor-pointer flex-col items-center justify-center">
+        <label className="press relative flex min-h-12 flex-1 cursor-pointer flex-col items-center justify-center">
           <span className="flex items-center gap-2 text-xl font-bold"><CalendarDays size={18} className="text-accent" />{friendlyDate(date, today)}</span>
           <input type="date" aria-label="Pick a date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)}
             onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* native picker opens on its own */ } }}
             className="absolute inset-0 w-full cursor-pointer opacity-0" />
         </label>
-        <StreakBadge today={today} onTap={showNotice} />
-        </div>
         <button className={arrow} onClick={() => setDate(addDays(date, 1))} aria-label="Next day"><ChevronRight /></button>
       </header>
       {date !== today && <button onClick={() => setDate(today)} className="press mx-auto block min-h-11 px-4 text-sm font-semibold text-accent">Back to today</button>}
