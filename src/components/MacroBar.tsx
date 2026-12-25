@@ -1,6 +1,7 @@
 import { Beef, Check, Droplet, Flame, RotateCcw, Wheat } from 'lucide-react'
 import { fmt, goalStatus, MACRO_LABEL, MACRO_UNIT, type MacroKey } from '../lib/macros'
 import { useTween } from '../lib/ui-hooks'
+import { liquidOn } from '../lib/celebrate'
 import { LiquidFill } from './LiquidFill'
 
 export const MACRO_STYLE: Record<MacroKey, { fill: string; text: string; icon: typeof Flame }> = {
@@ -43,7 +44,7 @@ export function MacroBar({ k, value, goal, tolerancePct, compact = false, large 
           <div className="h-1/2 rounded-full bg-gradient-to-b from-white/25 to-transparent" />
         </div>
       </div>
-      {large && <LiquidFill value={at(value) / 100} goal={at(goal) / 100} className={color} />}
+      {large && liquidOn() && <LiquidFill value={at(value) / 100} goal={at(goal) / 100} className={color} />}
       <div className="pointer-events-none absolute -inset-y-1 z-[1] w-0.5 -translate-x-1/2 rounded-full bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.45)] transition-[left] duration-250" style={{ left: pct(goal) }} />
     </div>
   )

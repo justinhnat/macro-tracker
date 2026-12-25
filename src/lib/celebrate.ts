@@ -34,3 +34,11 @@ export function rainbowOn() {
 export function setRainbow(on: boolean) {
   try { localStorage.setItem(RAINBOW_KEY, on ? 'on' : 'off') } catch { /* private mode */ }
 }
+
+const LIQUID_KEY = 'macros-liquid'
+export function liquidOn() {
+  try { return localStorage.getItem(LIQUID_KEY) !== 'off' } catch { return true }
+}
+export function setLiquid(on: boolean) {
+  try { localStorage.setItem(LIQUID_KEY, on ? 'on' : 'off') } catch { /* private mode */ }
+}
