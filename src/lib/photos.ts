@@ -136,3 +136,18 @@ export function useRemoveSubjectPhoto(kind: Subject) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['subject-photos', kind] }),
   })
 }
+
+/** A saved meal keeps its picture: copy it in when saving the meal, and back out when logging it. */
+export function useCopyPhoto() {
+  const qc = useQueryClient()
+  return useMutation({
+    retry: 0,
+    mutationFn: async (to: { from: string } & ({ presetId: string } | { date: string; meal: Meal })) => {
+      const dir = 'presetId' in to ? await userFolder('presets') : await folder(to.date)
+      const name = 'presetId' in to ? to.presetId : to.meal
+      const { error } = await supabase.storage.from(BUCKET).copy(to.from, `${dir}/${name}_${Date.now()}.jpg`)
+      if (error) throw new Error(error.message)
+    },
+    onSuccess: (_d, to) => qc.invalidateQueries({ queryKey: 'presetId' in to ? ['subject-photos', 'presets'] : ['photos', to.date] }),
+  })
+}

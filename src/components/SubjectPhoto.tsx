@@ -24,7 +24,7 @@ export function SubjectPhotoButton({ kind, id, name, className, label, onResult 
 /** Small picture shown beside a food or saved meal's name. Nothing if it has none. */
 export function Thumb({ url, name }: { url?: string; name: string }) {
   if (!url) return null
-  return <img src={url} alt={`${name} picture`} className="h-12 w-12 shrink-0 rounded-control border border-line object-cover" />
+  return <img src={url} alt={`${name} picture`} className="h-8 w-8 shrink-0 rounded-lg border border-line object-cover" />
 }
 
 /** The large picture inside a food's panel, with change and remove. */

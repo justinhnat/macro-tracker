@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Apple, BookmarkPlus, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Moon, Plus, Sandwich, Sunrise, Trash2, UtensilsCrossed } from 'lucide-react'
-import { PhotoButton, PhotoStrip } from '../components/MealPhotos'
+import { MealPictures, mealPicturesOf, PhotoButton } from '../components/MealPhotos'
 import { SubjectPhotoButton, SubjectPhotoPanel, Thumb } from '../components/SubjectPhoto'
-import { useMealPhotos, useSubjectPhotos } from '../lib/photos'
+import { useCopyPhoto, useMealPhotos, useSubjectPhotos } from '../lib/photos'
 import { celebrationsOn } from '../lib/celebrate'
 import { MacroBar, Macros } from '../components/MacroBar'
 import { Button, Collapse, Segmented, Sheet, Skeleton, Stepper, Toast } from '../components/ui'
@@ -26,6 +26,7 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
   const foods = useFoods()
   const foodPhotos = useSubjectPhotos('foods')
   const mealPhotos = useMealPhotos(date)
+  const copyPhoto = useCopyPhoto()
   // The food's own picture, or else one taken for this particular entry.
   const pictureOf = (e: LogEntry) => (e.food_id ? foodPhotos.data?.[e.food_id]?.url : undefined) ?? mealPhotos.data?.find((p) => p.entryId === e.id)?.url
   const [editing, setEditing] = useState<LogEntry | null>(null)
@@ -49,7 +50,9 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
     if (!withFood.length) return
     const name = prompt('Name this meal preset', `${MEALS.find((m) => m.id === meal)?.label} ${friendlyDate(date, today)}`)
     if (!name) return
-    await savePreset.mutateAsync({ name, default_meal: meal, items: withFood.map((e) => ({ food_id: e.food_id!, servings: e.servings })) })
+    const presetId = await savePreset.mutateAsync({ name, default_meal: meal, items: withFood.map((e) => ({ food_id: e.food_id!, servings: e.servings })) })
+    const picture = mealPicturesOf(mealPhotos.data, meal, list.map((e) => e.id)).at(-1)
+    if (picture && presetId) await copyPhoto.mutateAsync({ from: picture.path, presetId }).catch(() => showNotice("Meal saved, but its picture didn't copy."))
     alert(`Saved "${name}". Find it under Meals.`)
   }
 
@@ -124,30 +127,32 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
           {entries.isLoading ? <Skeleton rows={4} /> : MEALS.map(({ id, label }) => {
             const items = list.filter((e) => e.meal === id)
             const sub = sumEntries(items)
-            const open = items.length > 0 && !closed[id]
+            const pictures = mealPicturesOf(mealPhotos.data, id, list.map((e) => e.id))
+            const hasMore = items.length > 0 || pictures.length > 0
+            const open = hasMore && !closed[id]
             const Icon = MEAL_ICON[id]
             return (
               <section key={id} className="card overflow-hidden" aria-label={label}>
                 <div className="flex items-center gap-1 p-1.5">
-                  <PhotoStrip date={date} meal={id} entryIds={list.map((e) => e.id)} />
-                  <button disabled={!items.length} aria-expanded={open} onClick={() => setClosed((c) => ({ ...c, [id]: !c[id] }))}
+                  <button disabled={!hasMore} aria-expanded={open} onClick={() => setClosed((c) => ({ ...c, [id]: !c[id] }))}
                     className="press flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-control px-2 text-left">
                     <Icon size={20} className={items.length ? 'text-accent' : 'text-slate-500'} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
-                        <span className={`font-semibold ${items.length ? '' : 'text-slate-400'}`}>{label}</span>
+                        <span className={`flex items-center gap-2 font-semibold ${items.length ? '' : 'text-slate-400'}`}>{label}<Thumb url={pictures.at(-1)?.url} name={label} /></span>
                         {items.length > 0 && <span className="text-xs tabular-nums text-slate-500">{fmt(sub.calories)} kcal</span>}
                       </span>
                       {items.length > 0
                         ? <span className="block text-slate-400"><Macros big {...sub} /></span>
                         : <span className="block text-xs text-slate-500">Nothing logged</span>}
                     </span>
-                    {items.length > 0 && <ChevronDown size={18} className={`shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />}
+                    {hasMore && <ChevronDown size={18} className={`shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />}
                   </button>
                   <PhotoButton date={date} meal={id} onResult={showNotice} className="h-12 w-11 shrink-0 rounded-control text-slate-400" />
                   <button aria-label={`Add to ${label}`} onClick={() => onAdd(id)} className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><Plus size={22} strokeWidth={2.5} /></button>
                 </div>
                 <Collapse open={open}>
+                  <MealPictures date={date} meal={id} list={pictures} />
                   <ul className="border-t border-line">
                     {items.map((e) => {
                       const m = entryMacros(e)
@@ -155,9 +160,8 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
                         <li key={e.id} className="border-b border-line/60">
                           <div className="flex items-center">
                           <button onClick={() => setEditing(e)} className="press flex min-h-14 min-w-0 flex-1 items-center justify-between gap-2 py-2 pl-3.5 text-left">
-                            <Thumb url={pictureOf(e)} name={e.name} />
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-medium">{e.name}</span>
+                              <span className="flex items-center gap-2"><span className="truncate text-sm font-medium">{e.name}</span><Thumb url={pictureOf(e)} name={e.name} /></span>
                               <span className="block text-xs text-slate-400">{e.servings !== 1 && `${e.servings} × `}{e.serving_size} {e.serving_unit}</span>
                               <span className="block text-xs text-slate-400"><Macros {...m} /></span>
                             </span>

@@ -30,12 +30,12 @@ export function FoodCard({ food, favorite, pinned, usual = 1, photo, onLog, onOp
     <div className="card overflow-hidden">
       <div className="flex items-stretch gap-1 p-1.5">
         <button onClick={onOpen} className="press flex min-w-0 flex-1 items-center gap-2.5 rounded-control p-2 text-left">
-          <Thumb url={photo} name={food.name} />
           <div className="min-w-0 flex-1">
           <div className="flex items-start gap-1.5">
             {pinned && <Pin size={13} className="mt-1 shrink-0 fill-accent text-accent" aria-label="Pinned" />}
             {favorite && <Star size={13} className="mt-1 shrink-0 fill-carbs text-carbs" aria-label="Favorite" />}
             <span className="line-clamp-2 font-semibold leading-snug">{food.name}</span>
+            <Thumb url={photo} name={food.name} />
           </div>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-xs text-slate-400">
             <Macros big protein={food.protein * servings} carbs={food.carbs * servings} fat={food.fat * servings} />

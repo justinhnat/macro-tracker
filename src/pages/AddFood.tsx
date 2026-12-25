@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ExternalLink, Mic, Plus, ScanBarcode, Search, X } from 'lucide-react'
-import { PhotoButton, PhotoStrip } from '../components/MealPhotos'
+import { PhotoButton } from '../components/MealPhotos'
 import { suggestionScores } from '../lib/suggest'
 import { BarcodeScanner } from '../components/BarcodeScanner'
 import { FoodCard } from '../components/FoodCard'
@@ -8,7 +8,7 @@ import { FoodEditor } from '../components/FoodEditor'
 import { FoodSheet } from '../components/FoodSheet'
 import { VoiceLog } from '../components/VoiceLog'
 import { SubjectPhotoButton, Thumb } from '../components/SubjectPhoto'
-import { useSubjectPhotos } from '../lib/photos'
+import { useCopyPhoto, useSubjectPhotos } from '../lib/photos'
 import { Button, inputCls, Segmented, Skeleton, Toast } from '../components/ui'
 import { Macros } from '../components/MacroBar'
 import { haptic } from '../lib/ui-hooks'
@@ -38,6 +38,7 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
   const presets = usePresets()
   const foodPhotos = useSubjectPhotos('foods')
   const presetPhotos = useSubjectPhotos('presets')
+  const copyPhoto = useCopyPhoto()
   const add = useAddEntries()
   const del = useDeleteEntry()
   const saveFood = useSaveFood()
@@ -100,6 +101,14 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
     haptic()
     const rows = await add.mutateAsync({ date, items }).catch((e: Error) => { showToast(`Couldn't add: ${e.message}`); return null })
     if (rows) showToast(`Added ${label}`, rows)
+    return Boolean(rows)
+  }
+  /** A saved meal brings its picture along into the day's meal. */
+  async function logPreset(presetId: string, name: string, items: { food: Food; servings: number }[]) {
+    const into = meal
+    const ok = await log(items.map((i) => ({ food: i.food, servings: i.servings, meal: into })), name)
+    const picture = presetPhotos.data?.[presetId]
+    if (ok && picture) copyPhoto.mutate({ from: picture.path, date, meal: into }, { onError: () => showToast("Added, but the picture didn't come along.") })
   }
   const usual = (id: string) => recent.data?.usual?.[id] ?? 1
   const quickLog = (f: Food, servings = usual(f.id)) => log([{ food: f, meal, servings }], f.name)
@@ -184,8 +193,6 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
         )}
       </div>
 
-      <div className="-mx-3 empty:hidden"><PhotoStrip date={date} meal={meal} /></div>
-
       {searched ? (
         <div className="space-y-3">
           {grid(searched, 'No match in your foods.')}
@@ -216,11 +223,10 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
                 const prot = items.reduce((s, i) => s + i.food.protein * i.servings, 0)
                 return (
                   <div key={p.id} className="card flex items-center gap-1 pr-2">
-                  <button onClick={() => log(items.map((i) => ({ food: i.food, servings: i.servings, meal })), p.name)}
+                  <button onClick={() => logPreset(p.id, p.name, items)}
                     className="press flex min-w-0 flex-1 items-center gap-3 p-3.5 text-left">
-                    <Thumb url={presetPhotos.data?.[p.id]?.url} name={p.name} />
                     <div className="min-w-0 flex-1">
-                      <div className="font-semibold">{p.name}</div>
+                      <div className="flex items-center gap-2 font-semibold">{p.name}<Thumb url={presetPhotos.data?.[p.id]?.url} name={p.name} /></div>
                       <div className="truncate text-xs text-slate-400">{items.map((i) => `${i.servings !== 1 ? i.servings + '× ' : ''}${i.food.name}`).join(', ')}</div>
                       <div className="mt-1 text-sm tabular-nums text-slate-300"><b className="text-white">{fmt(kcal)}</b> kcal, {fmt(prot, 'protein')}g protein</div>
                     </div>
