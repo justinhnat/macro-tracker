@@ -26,3 +26,11 @@ export function celebrationsOn() {
 export function setCelebrations(on: boolean) {
   try { localStorage.setItem(OFF_KEY, on ? 'on' : 'off') } catch { /* private mode */ }
 }
+
+const RAINBOW_KEY = 'macros-rainbow'
+export function rainbowOn() {
+  try { return localStorage.getItem(RAINBOW_KEY) !== 'off' } catch { return true }
+}
+export function setRainbow(on: boolean) {
+  try { localStorage.setItem(RAINBOW_KEY, on ? 'on' : 'off') } catch { /* private mode */ }
+}

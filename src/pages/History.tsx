@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Pill, Pencil, CalendarCheck } from 'lucide-react'
 import { MacroBar, Macros, MACRO_STYLE } from '../components/MacroBar'
 import { Button, Segmented, Skeleton } from '../components/ui'
+import { rainbowOn } from '../lib/celebrate'
 import { StreakCard } from '../components/Streak'
 import { useDayLogs, useEntries, useGoals, useProfile, useTotals } from '../lib/api'
 import { addDays, endOfMonth, parseISO, startOfMonth, startOfWeek } from '../lib/dates'
@@ -162,7 +163,7 @@ function DayRecord({ date, total, goal, tol, creatine, openDay }: {
         <h2 className="font-semibold">{long(date)}</h2>
         <span className="text-xs text-slate-400">{creatine ? 'Creatine taken' : 'No creatine'}</span>
       </div>
-      {total && goal ? (['protein', 'carbs', 'fat', 'calories'] as const).map((k) => <MacroBar key={k} compact rainbow={k !== 'calories' && isPerfectDay(total, goal, tol)} k={k} value={Number(total[k])} goal={goal[k]} tolerancePct={tol} />)
+      {total && goal ? (['protein', 'carbs', 'fat', 'calories'] as const).map((k) => <MacroBar key={k} compact rainbow={rainbowOn() && k !== 'calories' && isPerfectDay(total, goal, tol)} k={k} value={Number(total[k])} goal={goal[k]} tolerancePct={tol} />)
         : <p className="text-sm text-slate-400">Nothing logged this day.</p>}
       {total && (entries.isLoading ? <Skeleton rows={2} className="h-6" /> : (
         <ul className="space-y-1 text-sm">

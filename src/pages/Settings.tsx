@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, Dumbbell, LogOut, Moon, Plus, Trash2, X } from 'lucide-react'
 import { ThemePicker } from '../components/ThemePicker'
 import { CelebrationSettings } from '../components/CelebrationSettings'
+import { rainbowOn, setRainbow } from '../lib/celebrate'
 import { FoodEditor } from '../components/FoodEditor'
 import { Button, Collapse, Field, inputCls, Skeleton } from '../components/ui'
 import { useArchiveFood, useDeletePreset, useFoods, useGoals, usePrefs, usePresets, useProfile, useSaveGoals, useSavePreset, useSaveProfile, useSetPref } from '../lib/api'
@@ -18,11 +19,7 @@ export function Settings({ email }: { email?: string }) {
       <PinnedSection />
       <PresetsSection />
       <MyFoodsSection />
-      <section className="card space-y-2 p-4">
-        <h2 className="font-semibold">Easter eggs</h2>
-        <p className="text-sm text-slate-300"><b>Flame dance:</b> go to History and tap the streak flame 5 times fast.</p>
-        <p className="text-sm text-slate-300"><b>Rainbow wave:</b> hit your protein, carbs and fat targets on the same day, then open Today. That day keeps its rainbow bars.</p>
-      </section>
+      <EasterEggs />
       <section className="space-y-2">
         <h2 className="font-semibold">Account</h2>
         <p className="text-sm text-slate-400">Signed in as {email}</p>
@@ -189,5 +186,22 @@ function MyFoodsSection() {
       ))}
       {editing !== undefined && <FoodEditor open food={editing} onClose={() => setEditing(undefined)} />}
     </section>
+  )
+}
+
+function EasterEggs() {
+  const [rainbow, setOn] = useState(rainbowOn)
+  return (
+    <section className="card space-y-2 p-4">
+        <h2 className="font-semibold">Easter eggs</h2>
+        <p className="text-sm text-slate-300"><b>Flame dance:</b> go to History and tap the streak flame 5 times fast.</p>
+        <p className="text-sm text-slate-300"><b>Rainbow wave:</b> hit your protein, carbs and fat targets on the same day, then open Today. That day keeps its rainbow bars.</p>
+        <button role="switch" aria-checked={rainbow} onClick={() => { setRainbow(!rainbow); setOn(!rainbow) }} className="press flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm font-semibold">
+          Rainbow bars on perfect days
+          <span className={`flex h-7 w-12 shrink-0 rounded-full p-1 transition-colors ${rainbow ? 'bg-accent' : 'bg-slate-600'}`}>
+            <span className={`h-5 w-5 rounded-full bg-white transition-transform ${rainbow ? 'translate-x-5' : ''}`} />
+          </span>
+        </button>
+      </section>
   )
 }

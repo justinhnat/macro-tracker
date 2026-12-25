@@ -3,7 +3,7 @@ import { Apple, BookmarkPlus, CalendarDays, ChevronDown, ChevronLeft, ChevronRig
 import { MealPictures, mealPicturesOf, PhotoButton } from '../components/MealPhotos'
 import { SubjectPhotoButton, SubjectPhotoPanel, Thumb } from '../components/SubjectPhoto'
 import { useCopyPhoto, useMealPhotos, useSubjectPhotos } from '../lib/photos'
-import { celebrationsOn } from '../lib/celebrate'
+import { celebrationsOn, rainbowOn } from '../lib/celebrate'
 import { MacroBar, Macros } from '../components/MacroBar'
 import { Button, Collapse, Segmented, Sheet, Skeleton, Stepper, Toast } from '../components/ui'
 import { useAddEntries, useDayLog, useDeleteEntry, useEntries, useFoods, useGoals, useProfile, useSavePreset, useSetDayLog, useUpdateEntry } from '../lib/api'
@@ -41,7 +41,7 @@ export function Today({ date, today, setDate, onAdd, glow, onReplay }: { date: s
   const list = useMemo(() => entries.data ?? [], [entries.data])
   const totals = useMemo(() => sumEntries(list), [list])
   // Easter egg: a perfect day keeps rainbow bars, on any date, and waves the first time you see it today.
-  const perfect = !!goal && isPerfectDay(totals, goal, tol)
+  const perfect = rainbowOn() && !!goal && isPerfectDay(totals, goal, tol)
   const wave = usePerfectDay(perfect && date === today, today)
   const update = (patch: Partial<{ day_type: DayType; creatine: boolean }>) => {
     haptic()
