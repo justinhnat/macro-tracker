@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ExternalLink, Plus, ScanBarcode, Search, X } from 'lucide-react'
+import { ExternalLink, Mic, Plus, ScanBarcode, Search, X } from 'lucide-react'
 import { PhotoButton, PhotoStrip } from '../components/MealPhotos'
 import { suggestionScores } from '../lib/suggest'
 import { BarcodeScanner } from '../components/BarcodeScanner'
 import { FoodCard } from '../components/FoodCard'
 import { FoodEditor } from '../components/FoodEditor'
 import { FoodSheet } from '../components/FoodSheet'
+import { VoiceLog } from '../components/VoiceLog'
 import { SubjectPhotoButton, Thumb } from '../components/SubjectPhoto'
 import { useSubjectPhotos } from '../lib/photos'
 import { Button, inputCls, Segmented, Skeleton, Toast } from '../components/ui'
@@ -46,6 +47,7 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
   const [editor, setEditor] = useState<{ food?: Food | null; dining?: boolean; draft?: FoodInput } | null>(null)
   const [scan, setScan] = useState<{ busy: boolean; error?: string } | null>(null)
   const scanId = useRef(0)
+  const [voice, setVoice] = useState(false)
   const [toast, setToast] = useState<{ msg: string; undo?: LogEntry[] } | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
 
@@ -168,6 +170,7 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
           <input type="search" placeholder="Search foods…" aria-label="Search foods" className={`${inputCls} px-10 [&::-webkit-search-cancel-button]:hidden`} value={q} onChange={(e) => setQ(e.target.value)} />
           {q && <button aria-label="Clear search" onClick={() => setQ('')} className="press absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-slate-400"><X size={18} /></button>}
         </div>
+          <button aria-label="Say what you ate" onClick={() => setVoice(true)} className="press flex h-11 w-12 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><Mic size={22} /></button>
           <button aria-label="Scan barcode" onClick={() => setScan({ busy: false })} className="press flex h-11 w-12 shrink-0 items-center justify-center rounded-control bg-accent/15 text-accent"><ScanBarcode size={22} /></button>
         </div>
         <Segmented label="Meal" options={MEALS} value={meal} onChange={setMeal} />
@@ -257,6 +260,7 @@ export function AddFood({ date, today, meal, setMeal, onDone, initialTab = 'quic
         onLog={(f, m, s) => log([{ food: f, meal: m, servings: s }], f.name)}
         onEdit={(f) => setEditor({ food: f })} />
       {editor && <FoodEditor open food={editor.food} dining={editor.dining} draft={editor.draft} onClose={() => setEditor(null)} onSaved={editor.draft ? setSheetFood : undefined} />}
+      {voice && <VoiceLog foods={visible} meal={meal} setMeal={setMeal} onClose={() => setVoice(false)} onLog={log} />}
       {scan && <BarcodeScanner busy={scan.busy} error={scan.error} onCode={found} onClose={() => { scanId.current++; setScan(null) }} />}
       <Toast message={toast?.msg ?? null} action={toast?.undo ? 'Undo' : undefined} onAction={undo} />
     </div>
