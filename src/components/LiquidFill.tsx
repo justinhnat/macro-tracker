@@ -1,15 +1,18 @@
 import { useEffect, useRef } from 'react'
+import { isCalm, makeWater, part, step, type Water } from '../lib/liquid'
 
-const PAD = 10 // room above and below the bar for waves
+const PAD = 20 // room above and below the bar for waves
+const COLUMN = 3 // px per column of water
+const GAP = 23 // px cleared either side of the finger
 
 /**
- * Easter egg: press the filled part of a bar and drag, and the liquid spreads away from your
- * finger, then springs back. Drawing only: it never touches your numbers.
+ * Easter egg: press the filled part of a bar and the liquid splits around your finger. Drag to
+ * shove it about; let go and it crashes back together. Drawing only: it never touches your numbers.
  */
 export function LiquidFill({ value, goal, className }: { value: number; goal: number; className: string }) {
   const hit = useRef<HTMLDivElement>(null)
   const liquid = useRef<HTMLDivElement>(null)
-  const sim = useRef({ x: 0, v: 0, energy: 0, press: 0, at: 0, finger: null as null | { x: number; y: number }, frame: 0, crossed: false })
+  const sim = useRef({ water: null as Water | null, last: 0, released: 0, from: 0, finger: null as null | { x: number; y: number }, frame: 0, crossed: false })
   const actual = useRef({ value, goal })
   actual.current = { value, goal }
 
@@ -23,49 +26,59 @@ export function LiquidFill({ value, goal, className }: { value: number; goal: nu
     cancelAnimationFrame(s.frame)
     s.frame = 0
     s.finger = null
+    s.water = null
     if (liquid.current) liquid.current.style.display = 'none'
     hit.current?.parentElement?.removeAttribute('data-sloshing')
   }
 
   function draw(time: number) {
-    const s = sim.current, el = liquid.current!
+    const s = sim.current, el = liquid.current!, w = s.water!
     const { box } = geometry()
-    const W = box.width, H = box.height, rest = W * actual.current.value
-    // The finger shoves the liquid along ahead of it.
-    const target = s.finger ? Math.max(H, Math.min(W, Math.max(rest + 14, s.finger.x + 40))) : rest
-    if (s.finger) s.at = s.finger.x
-    s.press += ((s.finger ? 1 : 0) - s.press) * (s.finger ? 0.3 : 0.14)
-    // A damped spring: loose enough to overshoot and settle.
-    s.v = (s.v + (target - s.x) * (s.finger ? 0.16 : 0.07)) * (s.finger ? 0.72 : 0.8)
-    s.x += s.v
-    s.energy = Math.min(1, Math.max(s.energy * 0.95, Math.abs(s.v) / 14, s.finger ? 0.25 : 0))
-
-    const L = Math.max(H, s.x), r = H / 2
-    const stretch = Math.max(0, L - rest)
-    const thin = Math.min(0.35, stretch / W) // stretched liquid gets thinner
-    // How far each edge is squeezed in at x: a hollow under the finger, swelling either side of it.
-    const bump = (d: number, width: number) => Math.exp(-((d / width) ** 2))
-    // It fades out at both ends so the rounded caps stay smooth.
-    const fade = (x: number) => Math.max(0, Math.min(1, (x - r) / 16, (L - r - x) / 16))
-    const squeeze = (x: number) => fade(x) * s.press * H * (0.36 * bump(x - s.at, 17) - 0.18 * (bump(x - s.at - 33, 14) + bump(x - s.at + 33, 14)))
-    const wave = (x: number, phase: number) => Math.sin(x / 13 - time / 85 + phase) * 4 * s.energy * (0.3 + 0.7 * (x / L))
-    const points: string[] = []
-    const add = (x: number, y: number) => points.push(`${x.toFixed(1)}px ${(y + PAD).toFixed(1)}px`)
-    const span = Math.max(0, L - 2 * r)
-    const thinning = (i: number) => thin * r * Math.sin((Math.PI * i) / 48)
-    for (let i = 0; i <= 48; i++) { const x = r + (i / 48) * span; add(x, wave(x, 0) + Math.min(r - 2, thinning(i) + squeeze(x))) }
-    // The rounded front edge.
-    for (let i = 0; i <= 14; i++) {
-      const y = (i / 14) * H
-      add(L - r + Math.sqrt(Math.max(0, r * r - (y - r) ** 2)) + Math.sin(time / 90 + i * 0.45) * 1.2 * s.energy, y + wave(L, 0) * (1 - i / 14) + wave(L, 2) * (i / 14))
+    const H = box.height, r = H / 2
+    // Fixed small steps, so it moves at the same speed on any screen.
+    const steps = Math.max(1, Math.min(6, Math.round((time - (s.last || time - 16)) / 5.5)))
+    s.last = time
+    const heading = s.finger ? (s.finger.x - s.from) / 4 : 0
+    if (s.finger) s.from = s.finger.x
+    for (let k = 0; k < steps; k++) {
+      if (s.finger) part(w, (s.finger.x - r) / COLUMN, GAP / COLUMN, heading)
+      step(w, !!s.finger)
     }
-    for (let i = 48; i >= 0; i--) { const x = r + (i / 48) * span; add(x, H + wave(x, 2) - Math.min(r - 2, thinning(i) + squeeze(x))) }
-    // Rounded left end, like the rest of the thermometer.
-    for (let i = 1; i < 10; i++) { const y = H - (i / 10) * H; add(r - Math.sqrt(Math.max(0, r * r - (y - r) ** 2)), y) }
-    el.style.clipPath = `polygon(${points.join(',')})`
-    el.style.backgroundSize = `${L + 10}px 100%`
+    if (s.finger) part(w, (s.finger.x - r) / COLUMN, GAP / COLUMN, heading)
 
-    if (!s.finger && Math.abs(s.v) < 0.15 && Math.abs(target - s.x) < 0.5 && s.energy < 0.06 && s.press < 0.03) return stop()
+    // Very tall waves are squashed so they stay close to the bar.
+    const tall = (h: number) => (h <= H ? h : H + 0.9 * H * Math.tanh((h - H) / (2.2 * H)))
+    const n = w.h.length
+    const smooth = (a: number[]) => a.map((v, i) => (a[Math.max(0, i - 1)] + 2 * v + a[Math.min(n - 1, i + 1)]) / 4)
+    const shape = smooth(smooth(w.h)).map(tall)
+    const thinnest = H * 0.3 // thinner than this counts as a real break
+    const x = (i: number) => (r + i * COLUMN).toFixed(1)
+    const mid = PAD + r
+    let path = '', far = H
+    // Each unbroken stretch of liquid is its own blob with rounded ends.
+    for (let i = 0; i < n; i++) {
+      if (shape[i] < thinnest) continue
+      let j = i
+      while (j + 1 < n && shape[j + 1] >= thinnest) j++
+      // Cut off thin tails so every blob ends full and round.
+      let a = i, b = j
+      while (b > a && shape[b] < shape[b - 1] * 0.82) b--
+      while (a < b && shape[a] < shape[a + 1] * 0.82) a++
+      const top = (k: number) => `${x(k)} ${(mid - shape[k] / 2).toFixed(1)}`
+      const bottom = (k: number) => `${x(k)} ${(mid + shape[k] / 2).toFixed(1)}`
+      const cap = (k: number) => `${Math.min(r, shape[k] / 2).toFixed(1)} ${(shape[k] / 2).toFixed(1)} 0 0 1`
+      path += `M${top(a)}`
+      for (let k = a + 1; k <= b; k++) path += `L${top(k)}`
+      path += `A${cap(b)} ${bottom(b)}`
+      for (let k = b - 1; k >= a; k--) path += `L${bottom(k)}`
+      path += `A${cap(a)} ${top(a)}Z`
+      far = Math.max(far, Number(x(b)) + r)
+      i = j
+    }
+    el.style.clipPath = `path('${path || 'M0 0Z'}')`
+    el.style.backgroundSize = `${far + 10}px 100%`
+
+    if (!s.finger && (isCalm(w) || time - s.released > 4500)) return stop()
     s.frame = requestAnimationFrame(draw)
   }
 
@@ -76,17 +89,22 @@ export function LiquidFill({ value, goal, className }: { value: number; goal: nu
 
   function down(e: React.PointerEvent) {
     const s = sim.current
-    const { rest, mark } = geometry()
+    const { box, rest, mark } = geometry()
     const el = liquid.current!
-    if (!s.frame) { s.x = rest; s.v = 0; s.press = 0 }
+    if (!s.water) {
+      const columns = Math.max(2, Math.floor((box.width - box.height) / COLUMN) + 1)
+      s.water = makeWater(columns, Math.max(1, (rest - box.height) / COLUMN + 1), box.height)
+      s.last = 0
+    }
     s.finger = point(e)
-    s.energy = 1
+    s.from = s.finger.x
     s.crossed = s.finger.x >= mark
     el.style.display = 'block'
     hit.current!.parentElement!.setAttribute('data-sloshing', '')
     hit.current!.setPointerCapture(e.pointerId)
     navigator.vibrate?.(8)
-    if (!s.frame) s.frame = requestAnimationFrame(draw)
+    // Draw straight away, so the bar never shows a frame without its shape.
+    if (!s.frame) draw(performance.now())
   }
 
   function move(e: React.PointerEvent) {
@@ -97,12 +115,12 @@ export function LiquidFill({ value, goal, className }: { value: number; goal: nu
     if (past !== s.crossed) { s.crossed = past; navigator.vibrate?.(12) }
   }
 
-  // Letting go, or the page starting to scroll, lets the liquid spring back.
+  // Letting go, or the page starting to scroll, lets the liquid flow back together.
   function up() {
     const s = sim.current
     if (!s.finger) return
     s.finger = null
-    s.energy = 1
+    s.released = performance.now()
     navigator.vibrate?.(6)
   }
 
