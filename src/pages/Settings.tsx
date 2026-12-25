@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, Dumbbell, LogOut, Moon, Plus, Trash2, X } from 'lucide-react'
 import { ThemePicker } from '../components/ThemePicker'
+import { CelebrationSettings } from '../components/CelebrationSettings'
 import { FoodEditor } from '../components/FoodEditor'
 import { Button, Collapse, Field, inputCls, Skeleton } from '../components/ui'
 import { useArchiveFood, useDeletePreset, useFoods, useGoals, usePrefs, usePresets, useProfile, useSaveGoals, useSavePreset, useSaveProfile, useSetPref } from '../lib/api'
@@ -13,6 +14,7 @@ export function Settings({ email }: { email?: string }) {
       <h1 className="text-2xl font-bold">Settings</h1>
       <GoalsSection />
       <ThemePicker />
+      <CelebrationSettings />
       <PinnedSection />
       <PresetsSection />
       <MyFoodsSection />

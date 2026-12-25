@@ -64,3 +64,11 @@ body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-a
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Two soft green-and-gold pulses around the protein bar when its goal is reached. */
+.goal-glow { border-radius: 999px; animation: goal-glow 1.25s ease-in-out 2; }
+@keyframes goal-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(52 211 153 / 0); }
+  50% { box-shadow: 0 0 0 3px rgb(251 191 36 / 0.75), 0 0 22px 6px rgb(52 211 153 / 0.65); }
+}
+@media (prefers-reduced-motion: reduce) { .goal-glow { animation: none; } }
