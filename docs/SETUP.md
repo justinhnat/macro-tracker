@@ -17,7 +17,7 @@ Keep two values handy as you go: your Supabase **Project URL** and **anon (publi
 
 1. In Supabase open **SQL Editor → New query**.
 2. Paste the whole file `supabase/migrations/20261223000001_schema.sql` and click **Run**. You should see "Success. No rows returned".
-3. New query again, paste `supabase/migrations/20261223000002_seed_foods.sql`, **Run**. This loads 295 starter foods.
+3. New query again, paste `supabase/migrations/20261223000002_seed_foods.sql`, **Run**. This loads 546 starter foods.
 4. Check **Table Editor**: you should see `foods`, `log_entries`, `day_logs`, `goal_profiles` and the rest, each with a green "RLS enabled" badge.
 
 ## 3. Turn on sign-in
@@ -101,7 +101,7 @@ Every `git push` to `main` redeploys automatically.
 ## Security notes
 
 - The browser only has the anon/publishable key. Every table has row-level security, so a signed-in user can only read and write rows with their own `user_id`. The anonymous role has no table access at all.
-- The 295 starter foods are shared and read-only. Editing one saves your own copy.
+- The 546 starter foods are shared and read-only. Editing one saves your own copy.
 - The USDA key and Google client secret live only in Supabase.
 
 ## Troubleshooting

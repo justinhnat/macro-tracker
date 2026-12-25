@@ -294,3 +294,254 @@ Beer,Drinks,12,fl oz,153,2,13,0
 Light beer,Drinks,12,fl oz,103,1,6,0
 Coconut water,Drinks,1,cup,46,2,9,0.5
 Hot chocolate,Drinks,1,cup,190,7,30,5
+Chicken drumstick (cooked),Meat & Fish,2,drumsticks,180,24,0,9
+"Chicken wings (plain, cooked)",Meat & Fish,4,oz,290,30,0,18
+Ground chicken (cooked),Meat & Fish,4,oz,215,26,0,12
+Canned chicken breast,Meat & Fish,2,oz,60,12,0,1
+Fried chicken breast,Meat & Fish,1,piece,390,34,12,22
+NY strip steak (cooked),Meat & Fish,4,oz,260,33,0,14
+Filet mignon (cooked),Meat & Fish,4,oz,240,32,0,12
+Skirt steak (cooked),Meat & Fish,4,oz,290,30,0,18
+Brisket (smoked),Meat & Fish,4,oz,340,28,0,24
+Pulled pork,Meat & Fish,4,oz,270,28,4,16
+Pork ribs (cooked),Meat & Fish,4,oz,370,28,0,28
+Pork shoulder (cooked),Meat & Fish,4,oz,330,27,0,24
+Ground pork (cooked),Meat & Fish,4,oz,340,29,0,24
+Italian sausage link,Meat & Fish,1,link,270,15,3,22
+Bratwurst,Meat & Fish,1,link,280,12,3,25
+Kielbasa,Meat & Fish,2,oz,180,7,3,15
+Canadian bacon,Meat & Fish,2,slices,60,10,1,2
+Bologna,Meat & Fish,2,slices,170,6,3,15
+Pastrami,Meat & Fish,2,oz,80,11,1,3
+Prosciutto,Meat & Fish,1,oz,70,8,0,4
+Lamb chop (cooked),Meat & Fish,4,oz,320,29,0,22
+Ground bison (cooked),Meat & Fish,4,oz,270,27,0,17
+Turkey breast (roasted),Meat & Fish,4,oz,155,34,0,1
+Mahi mahi (cooked),Meat & Fish,4,oz,125,27,0,1
+Halibut (cooked),Meat & Fish,4,oz,125,25,0,2
+Catfish (cooked),Meat & Fish,4,oz,165,21,0,9
+Crab meat,Meat & Fish,4,oz,95,20,0,1
+Imitation crab,Meat & Fish,3,oz,80,6,13,0
+Lobster (cooked),Meat & Fish,4,oz,100,22,0,1
+Scallops (cooked),Meat & Fish,4,oz,125,23,6,1
+Fish sticks,Meat & Fish,5,sticks,260,12,24,13
+Salmon (smoked),Meat & Fish,2,oz,70,10,0,2.5
+Tuna salad,Meat & Fish,0.5,cup,190,16,9,10
+Chicken salad,Meat & Fish,0.5,cup,280,16,5,22
+Fried egg,Dairy & Eggs,1,large,90,6,0,7
+Poached egg,Dairy & Eggs,1,large,72,6,0,5
+Egg yolk,Dairy & Eggs,1,large,55,3,1,4.5
+Lactose free milk (2%),Dairy & Eggs,1,cup,120,8,12,5
+Buttermilk (lowfat),Dairy & Eggs,1,cup,100,8,12,2.5
+Greek yogurt (whole milk plain),Dairy & Eggs,1,cup,220,20,9,11
+Skyr (plain),Dairy & Eggs,1,container,90,16,6,0
+Yogurt parfait with granola,Dairy & Eggs,1,cup,240,10,40,5
+Drinkable yogurt,Dairy & Eggs,7,fl oz,140,10,20,2
+Cottage cheese (fat free),Dairy & Eggs,1,cup,140,25,10,0
+Ricotta cheese (part skim),Dairy & Eggs,0.5,cup,170,14,6,10
+Mozzarella (fresh),Dairy & Eggs,1,oz,85,6,1,6
+Provolone cheese,Dairy & Eggs,1,slice,75,5,0.5,5.5
+Pepper jack cheese,Dairy & Eggs,1,slice,80,5,0,7
+Colby jack cheese,Dairy & Eggs,1,oz,110,7,0,9
+Goat cheese,Dairy & Eggs,1,oz,75,5,0,6
+Blue cheese,Dairy & Eggs,1,oz,100,6,1,8
+Queso dip,Dairy & Eggs,2,tbsp,45,2,2,3.5
+Cream cheese (light),Dairy & Eggs,2,tbsp,60,3,2,4.5
+Whipped cream,Dairy & Eggs,2,tbsp,15,0,1,1
+Coffee creamer (flavored),Dairy & Eggs,1,tbsp,35,0,5,1.5
+Basmati rice (cooked),Grains & Starches,1,cup,205,4,45,0.5
+Spanish rice,Grains & Starches,1,cup,220,5,41,4
+Cilantro lime rice,Grains & Starches,1,cup,240,4,45,5
+Spaghetti (cooked),Grains & Starches,1,cup,220,8,43,1.3
+Rice noodles (cooked),Grains & Starches,1,cup,190,3,42,0.5
+Udon noodles (cooked),Grains & Starches,1,cup,210,5,43,0.5
+Ramen noodles (cooked without seasoning),Grains & Starches,1,package,290,6,40,12
+Gnocchi (cooked),Grains & Starches,1,cup,250,6,52,1
+Overnight oats,Grains & Starches,1,cup,300,11,45,9
+Steel cut oats (dry),Grains & Starches,0.25,cup,150,5,27,2.5
+Potato (boiled),Grains & Starches,1,medium,135,3,31,0
+Roasted potatoes,Grains & Starches,1,cup,200,4,32,7
+Curly fries,Grains & Starches,1,medium order,400,5,48,21
+Sweet potato fries,Grains & Starches,3,oz,150,2,22,7
+Onion rings,Grains & Starches,6,rings,280,4,32,15
+Corn on the cob,Grains & Starches,1,ear,90,3,19,1.3
+Rye bread,Grains & Starches,1,slice,85,3,15,1
+Multigrain bread,Grains & Starches,1,slice,100,4,18,1.5
+Brioche bun,Grains & Starches,1,bun,200,6,32,6
+Ciabatta roll,Grains & Starches,1,roll,230,8,44,2
+Garlic bread,Grains & Starches,1,slice,170,4,20,8
+Naan,Grains & Starches,1,piece,260,8,45,5
+Cornbread,Grains & Starches,1,piece,200,4,33,6
+Everything bagel,Grains & Starches,1,bagel,280,11,55,2
+Pretzel (soft),Grains & Starches,1,large,390,10,80,3
+Crescent roll,Grains & Starches,1,roll,100,2,12,5
+Taco shell (hard),Grains & Starches,2,shells,130,2,17,6
+Wrap (spinach),Grains & Starches,1,large,290,8,48,7
+Tostada shell,Grains & Starches,1,shell,60,1,8,3
+Life cereal,Grains & Starches,1,cup,160,4,33,2
+Lucky Charms,Grains & Starches,1,cup,140,3,30,1.5
+Froot Loops,Grains & Starches,1,cup,110,2,26,1
+Corn flakes,Grains & Starches,1,cup,100,2,24,0
+Rice Krispies,Grains & Starches,1,cup,100,2,23,0
+Special K,Grains & Starches,1,cup,120,6,22,0.5
+Frosted Mini Wheats,Grains & Starches,25,biscuits,210,5,51,1.5
+Cap'n Crunch,Grains & Starches,1,cup,150,2,31,2
+Reese's Puffs,Grains & Starches,1,cup,160,3,29,4.5
+Bran flakes,Grains & Starches,1,cup,130,4,32,1
+Muesli,Grains & Starches,0.5,cup,220,6,42,4
+Honeydew,Fruit,1,cup,60,1,15,0
+Plum,Fruit,2,plums,60,1,15,0
+Apricot,Fruit,3,apricots,50,1.5,12,0.5
+Nectarine,Fruit,1,medium,60,1.5,15,0.5
+Grapefruit,Fruit,0.5,fruit,50,1,13,0
+Tangerine,Fruit,1,medium,45,1,12,0
+Pomegranate seeds,Fruit,0.5,cup,70,1.5,16,1
+Papaya,Fruit,1,cup,60,1,16,0
+Lemon,Fruit,1,medium,17,0.5,5,0
+Lime,Fruit,1,medium,20,0.5,7,0
+Figs (fresh),Fruit,2,medium,75,1,19,0
+Frozen mixed berries,Fruit,1,cup,70,1,17,0.5
+Frozen mango chunks,Fruit,1,cup,100,1,25,0.5
+Dried mango,Fruit,1.4,oz,140,1,33,0.5
+Dried apricots,Fruit,0.25,cup,80,1,20,0
+Banana chips,Fruit,1,oz,150,1,17,10
+Broccoli (raw),Vegetables,1,cup,30,2.5,6,0
+Sweet corn (canned),Vegetables,0.5,cup,70,2,15,1
+Green peas (frozen),Vegetables,0.5,cup,60,4,11,0
+Snap peas,Vegetables,1,cup,40,3,7,0
+Cabbage (cooked),Vegetables,1,cup,35,2,8,0
+Red onion,Vegetables,0.5,cup,32,1,7,0
+Jalapeno,Vegetables,1,pepper,4,0,1,0
+Eggplant (cooked),Vegetables,1,cup,35,1,9,0
+Butternut squash (cooked),Vegetables,1,cup,80,2,22,0
+Spaghetti squash (cooked),Vegetables,1,cup,40,1,10,0.5
+Beets (cooked),Vegetables,1,cup,75,3,17,0
+Radishes,Vegetables,1,cup,19,1,4,0
+Arugula,Vegetables,2,cups,10,1,1.5,0
+Roasted vegetables,Vegetables,1,cup,120,3,14,7
+Pickles,Vegetables,1,spear,5,0,1,0
+Black olives,Vegetables,5,olives,25,0,1,2.5
+Sauerkraut,Vegetables,0.5,cup,15,1,3,0
+Kimchi,Vegetables,0.5,cup,20,1,3,0.5
+Vegetable soup,Vegetables,1,cup,90,3,16,2
+Green bean casserole,Vegetables,0.5,cup,110,2,10,7
+Margherita pizza,Meals,1,slice,230,10,29,8
+Meat lovers pizza,Meals,1,slice,340,15,29,18
+Frozen pizza (pepperoni),Meals,0.25,pizza,350,14,35,17
+Double cheeseburger,Meals,1,burger,500,29,34,27
+Bacon cheeseburger,Meals,1,burger,590,32,36,35
+Turkey burger,Meals,1,burger,380,28,30,16
+Chicken burger,Meals,1,burger,400,28,34,17
+Corn dog,Meals,1,corn dog,250,8,26,13
+Hot dog with bun,Meals,1,hot dog,310,11,24,19
+Italian sub,Meals,6,inch,480,21,46,23
+Meatball sub,Meals,6,inch,480,22,50,21
+Turkey sub,Meals,6,inch,300,20,45,4.5
+Tuna melt,Meals,1,sandwich,500,28,34,28
+BLT sandwich,Meals,1,sandwich,380,13,32,22
+Club sandwich,Meals,1,sandwich,550,31,45,27
+Egg salad sandwich,Meals,1,sandwich,430,16,32,26
+Steak burrito,Meals,1,burrito,750,40,80,29
+Bean and cheese burrito,Meals,1,burrito,440,16,58,16
+Nachos with beef and cheese,Meals,1,plate,650,28,52,37
+Chicken enchiladas,Meals,2,enchiladas,430,26,34,21
+Cheese quesadilla,Meals,1,quesadilla,470,19,37,27
+Taco salad,Meals,1,salad,600,28,45,35
+Fried rice with chicken,Meals,1.5,cups,480,24,62,15
+Orange chicken,Meals,1,cup,420,24,42,17
+Beef and broccoli,Meals,1,cup,300,24,14,17
+Sweet and sour chicken,Meals,1,cup,380,19,48,13
+Lo mein,Meals,1,cup,300,11,42,10
+Pad Thai with chicken,Meals,1.5,cups,550,27,68,19
+Egg roll,Meals,1,roll,200,6,23,9
+Pork dumplings,Meals,6,dumplings,300,13,34,12
+Chicken teriyaki with rice,Meals,1,bowl,560,34,82,9
+Beef ramen bowl,Meals,1,bowl,600,32,70,20
+Butter chicken,Meals,1,cup,440,30,12,30
+Chicken curry,Meals,1,cup,300,25,10,18
+Lasagna,Meals,1,piece,380,22,35,17
+Fettuccine Alfredo,Meals,1.5,cups,700,21,70,37
+Baked ziti,Meals,1.5,cups,480,24,55,18
+Ravioli with marinara,Meals,1,cup,340,14,46,11
+Pasta salad,Meals,1,cup,320,8,38,15
+Potato salad,Meals,0.5,cup,180,3,14,12
+Meatloaf,Meals,4,oz,260,20,9,16
+Chicken pot pie,Meals,1,pie,600,18,55,34
+Beef stew,Meals,1,cup,230,16,18,10
+Tomato soup,Meals,1,cup,140,3,28,2
+Broccoli cheddar soup,Meals,1,cup,290,11,17,20
+Clam chowder,Meals,1,cup,230,9,20,13
+Mozzarella sticks,Meals,4,sticks,370,17,28,21
+Jalapeno poppers,Meals,4,poppers,300,8,24,19
+Pancake breakfast (eggs and bacon),Meals,1,plate,650,27,70,29
+Avocado toast,Meals,1,slice,250,7,24,15
+Bagel with cream cheese,Meals,1,bagel,360,12,52,12
+Acai bowl,Meals,1,bowl,450,8,80,13
+Gyro,Meals,1,sandwich,600,30,55,29
+Falafel wrap,Meals,1,wrap,550,17,70,23
+Caesar wrap with chicken,Meals,1,wrap,600,36,48,29
+Cheese puffs,Snacks,1,oz,160,2,15,10
+Doritos,Snacks,1,oz,140,2,18,7
+Pringles,Snacks,1,oz,150,1,16,9
+Veggie straws,Snacks,1,oz,130,1,17,7
+Wheat Thins,Snacks,16,crackers,140,2,22,5
+Triscuits,Snacks,6,crackers,120,3,20,4
+Cheez-Its,Snacks,27,crackers,150,3,17,8
+Ritz crackers,Snacks,5,crackers,80,1,10,4
+Graham crackers,Snacks,2,sheets,130,2,24,3
+Animal crackers,Snacks,16,crackers,130,2,23,3.5
+Fruit snacks,Snacks,1,pouch,80,0,19,0
+Microwave popcorn (butter),Snacks,3.5,cups,170,2,18,11
+Nutri-Grain bar,Snacks,1,bar,130,2,25,3
+Clif bar,Snacks,1,bar,250,10,43,6
+Nature Valley crunchy bar,Snacks,2,bars,190,3,29,7
+Sugar cookie,Snacks,1,cookie,150,1.5,20,7
+Peanut butter cookie,Snacks,1,cookie,160,3,18,9
+Cupcake with frosting,Snacks,1,cupcake,300,3,42,14
+Chocolate cake,Snacks,1,slice,380,5,52,18
+Apple pie,Snacks,1,slice,300,2.5,43,14
+Ice cream sandwich,Snacks,1,sandwich,180,3,30,6
+Popsicle,Snacks,1,popsicle,45,0,11,0
+Pudding cup,Snacks,1,cup,110,2,20,3
+Jello,Snacks,0.5,cup,80,2,19,0
+Snickers,Snacks,1,bar,250,4,33,12
+Reese's Peanut Butter Cups,Snacks,1,package,210,5,24,12
+M&Ms,Snacks,1,package,240,2,34,10
+Kit Kat,Snacks,1,package,210,3,27,11
+Skittles,Snacks,1,package,250,0,56,2.5
+Banana bread,Snacks,1,slice,200,3,33,7
+Croutons,Snacks,0.5,cup,60,1.5,11,1.5
+Latte (whole milk),Drinks,12,fl oz,180,10,15,9
+Americano,Drinks,12,fl oz,15,1,2,0
+Mocha,Drinks,12,fl oz,290,10,40,11
+Cold brew (black),Drinks,12,fl oz,5,0,0,0
+Tea (unsweetened),Drinks,1,cup,2,0,0.5,0
+Chai latte,Drinks,12,fl oz,190,6,33,4
+Matcha latte,Drinks,12,fl oz,180,9,25,5
+Cranberry juice cocktail,Drinks,1,cup,130,0,33,0
+Grape juice,Drinks,1,cup,150,1,37,0
+Chocolate protein shake (homemade with milk),Drinks,1,shake,280,33,18,8
+Vanilla milkshake,Drinks,16,fl oz,580,13,82,22
+Sparkling water,Drinks,1,can,0,0,0,0
+Root beer,Drinks,12,fl oz,160,0,42,0
+Lemon lime soda,Drinks,12,fl oz,150,0,38,0
+Kombucha,Drinks,1,cup,30,0,7,0
+Wine (red or white),Drinks,5,fl oz,123,0,4,0
+Liquor (vodka or whiskey),Drinks,1.5,fl oz,97,0,0,0
+Hard seltzer,Drinks,12,fl oz,100,0,2,0
+Ghee,Oils & Condiments,1,tbsp,120,0,0,14
+Avocado oil,Oils & Condiments,1,tbsp,120,0,0,14
+Sriracha,Oils & Condiments,1,tsp,5,0,1,0
+Ketchup packet,Oils & Condiments,1,packet,10,0,3,0
+Dijon mustard,Oils & Condiments,1,tsp,5,0,0,0
+Blue cheese dressing,Oils & Condiments,2,tbsp,150,1,2,16
+Honey BBQ sauce,Oils & Condiments,2,tbsp,70,0,17,0
+Sweet chili sauce,Oils & Condiments,2,tbsp,80,0,19,0
+Worcestershire sauce,Oils & Condiments,1,tbsp,15,0,3,0
+Chick-fil-A sauce,Oils & Condiments,1,packet,140,0,7,13
+Tartar sauce,Oils & Condiments,2,tbsp,140,0,4,14
+Gravy (brown),Oils & Condiments,0.25,cup,30,1,3,1
+Pizza sauce,Oils & Condiments,0.25,cup,30,1,5,0.5
+Tzatziki,Oils & Condiments,2,tbsp,30,2,1,2
+Brown sugar,Oils & Condiments,1,tbsp,52,0,13,0
+Chocolate syrup,Oils & Condiments,2,tbsp,100,1,24,0

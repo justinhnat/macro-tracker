@@ -7,7 +7,7 @@ Mobile-first PWA for logging food fast, tracking calories, protein, carbs and fa
 ## Features
 - Tap + on a food to log your usual amount (with Undo). Tap its name for servings, grams, meal, favorite, pin, edit.
 - Breakfast, lunch, dinner and snacks; edit servings, move between meals, remove.
-- 295 starter foods, your own custom foods, USDA search, and a Dining Hall section for Penn State items you save once and reuse.
+- 546 starter foods, your own custom foods, USDA search, and a Dining Hall section for Penn State items you save once and reuse.
 - Pinned foods first (you set the order), then favorites, then what you log most.
 - Saved meals: log a meal, tap "Save meal", reuse it with one tap.
 - Lifting / rest day toggle with separate goals; daily creatine check.
